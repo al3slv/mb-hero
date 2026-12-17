@@ -30,8 +30,8 @@ public partial class ToolsViewModel : ObservableObject
     };
 
     [ObservableProperty] private string _frameText = "00 01 00 00 00 06 01 03 00 00 00 0A";
-    [ObservableProperty] private Option<FrameType>? _frameType;
-    [ObservableProperty] private Option<FrameRole>? _frameRole;
+    [ObservableProperty] private Option<FrameType>? _selectedFrameType;
+    [ObservableProperty] private Option<FrameRole>? _selectedFrameRole;
     [ObservableProperty] private string _analysisSummary = "";
     [ObservableProperty] private bool _analysisHasErrors;
     public ObservableCollection<FrameField> Fields { get; } = new();
@@ -43,10 +43,10 @@ public partial class ToolsViewModel : ObservableObject
         try
         {
             var bytes = Hex.Parse(FrameText);
-            var a = FrameAnalyzer.Analyze(bytes, FrameType?.Value ?? Core.Diagnostics.FrameType.Auto, FrameRole?.Value ?? Core.Diagnostics.FrameRole.Auto);
+            var a = FrameAnalyzer.Analyze(bytes, SelectedFrameType?.Value ?? FrameType.Auto, SelectedFrameRole?.Value ?? FrameRole.Auto);
             foreach (var f in a.Fields) Fields.Add(f);
-            var head = $"{(a.DetectedType == Core.Diagnostics.FrameType.Tcp ? "Modbus TCP" : "Modbus RTU")}, " +
-                       $"{(a.DetectedRole == Core.Diagnostics.FrameRole.Response ? "respuesta" : "petición")}, {bytes.Length} bytes.";
+            var head = $"{(a.DetectedType == FrameType.Tcp ? "Modbus TCP" : "Modbus RTU")}, " +
+                       $"{(a.DetectedRole == FrameRole.Response ? "respuesta" : "petición")}, {bytes.Length} bytes.";
             var issues = a.Errors.Concat(a.Warnings).ToList();
             AnalysisSummary = issues.Count == 0 ? head + " Trama válida." : head + "\n" + string.Join("\n", issues.Select(i => "• " + i));
             AnalysisHasErrors = a.Errors.Count > 0;

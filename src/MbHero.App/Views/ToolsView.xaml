@@ -18,8 +18,8 @@
                     <TextBlock Foreground="Gray" Text="Pegue una trama en hex (desde el monitor, Wireshark, un manual o un sniffer serie):"/>
                     <TextBox Text="{Binding FrameText, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource Mono}"/>
                     <WrapPanel>
-                        <ComboBox Width="200" ItemsSource="{Binding FrameTypes}" SelectedItem="{Binding FrameType}" SelectedIndex="0"/>
-                        <ComboBox Width="230" ItemsSource="{Binding FrameRoles}" SelectedItem="{Binding FrameRole}" SelectedIndex="0"/>
+                        <ComboBox Width="200" ItemsSource="{Binding FrameTypes}" SelectedItem="{Binding SelectedFrameType}" SelectedIndex="0"/>
+                        <ComboBox Width="230" ItemsSource="{Binding FrameRoles}" SelectedItem="{Binding SelectedFrameRole}" SelectedIndex="0"/>
                         <Button Content="Analizar" Command="{Binding AnalyzeCommand}" Style="{StaticResource PrimaryButton}"/>
                     </WrapPanel>
                     <TextBlock Text="{Binding AnalysisSummary}" TextWrapping="Wrap" Margin="4">
