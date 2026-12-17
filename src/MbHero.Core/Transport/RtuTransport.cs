@@ -92,6 +92,7 @@ public sealed class RtuTransport : IModbusTransport
         bool echoChecked = Echo == EchoMode.Off;
         byte[]? strippedEcho = null;
         bool echoKnownBefore = _echoConfirmed;
+        bool needDrain = false;
 
         while (true)
         {
@@ -121,7 +122,12 @@ public sealed class RtuTransport : IModbusTransport
 
             int expected = echoChecked ? RtuFraming.ResponseLength(buf) : -1;
             if (expected > 0 && buf.Count >= expected)
-                return Finish(buf, expected, unitId, sw);
+            {
+                if (Crc16.Check(buf.Take(expected).ToArray())) return Finish(buf, expected, unitId, sw);
+                // CRC inválido con la longitud esperada: puede haber basura delante. Seguir leyendo hasta el silencio
+                // para intentar rescatar la trama completa.
+                needDrain = true;
+            }
 
             int timeout = buf.Count == 0 ? Math.Max(1, TimeoutMs - (int)sw.ElapsedMilliseconds) : Silence;
             int n = buf.Count == 0 && timeout <= 1 ? 0 : await _channel.ReadAsync(chunk, 0, chunk.Length, timeout, ct);
@@ -143,7 +149,7 @@ public sealed class RtuTransport : IModbusTransport
                 throw new ModbusTimeoutException(TimeoutMs);
             }
             if (!echoChecked) { echoChecked = true; continue; }
-            if (expected == 0) return Finish(buf, buf.Count, unitId, sw);
+            if (needDrain || expected == 0) return Finish(buf, buf.Count, unitId, sw);
 
             // Trama incompleta: intentar rescatar una trama válida dentro de lo recibido
             return Finish(buf, buf.Count, unitId, sw);
