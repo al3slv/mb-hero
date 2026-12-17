@@ -119,6 +119,12 @@ public sealed class TcpSlaveServer : IAsyncDisposable
                 var started = DateTime.Now;
                 if (Processor.ResponseDelayMs > 0) await Task.Delay(Processor.ResponseDelayMs, ct);
                 var resp = Processor.Process(req);
+                if (resp == null)
+                {
+                    _monitor?.Warning(channel, "Dirección inválida: sin respuesta (modo 'no responder' activo).");
+                    Statistics.RecordTimeout();
+                    continue;
+                }
                 var adu = MbapHeader.BuildAdu(h.TransactionId, h.UnitId, resp);
                 await stream.WriteAsync(adu, ct);
                 var ms = (DateTime.Now - started).TotalMilliseconds;

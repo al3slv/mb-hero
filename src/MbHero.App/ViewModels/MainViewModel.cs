@@ -15,8 +15,9 @@ public sealed partial class MainViewModel : ObservableObject
         Master = new MasterViewModel(monitor);
         Slave = new SlaveViewModel(monitor);
         Tools = new ToolsViewModel(monitor);
+        Scanner = new ScannerViewModel(Master, () => SelectedTab = 0);
 
-        Traffic.AnalyzeRequested += hex => { Tools.LoadFrame(hex); SelectedTab = 3; };
+        Traffic.AnalyzeRequested += hex => { Tools.LoadFrame(hex); SelectedTab = 4; };
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         timer.Tick += (_, _) =>
@@ -32,4 +33,5 @@ public sealed partial class MainViewModel : ObservableObject
     public MasterViewModel Master { get; }
     public SlaveViewModel Slave { get; }
     public ToolsViewModel Tools { get; }
+    public ScannerViewModel Scanner { get; }
 }

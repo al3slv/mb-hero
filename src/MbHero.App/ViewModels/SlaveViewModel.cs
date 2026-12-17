@@ -49,6 +49,25 @@ public partial class SlaveViewModel : ObservableObject
     [ObservableProperty] private int _addressLimit = 65536;
     [ObservableProperty] private int _responseDelayMs;
     [ObservableProperty] private bool _simulate;
+    [ObservableProperty] private bool _silentOnInvalid;
+    [ObservableProperty] private string _validRanges = "";
+    private readonly Dictionary<DataArea, string> _rangeSpecs = new();
+
+    partial void OnSilentOnInvalidChanged(bool value) => _processor.SilentOnInvalidAddress = value;
+
+    [RelayCommand]
+    private void ApplyValidRanges()
+    {
+        try
+        {
+            _processor.ValidMap.SetRanges(Area.Value, ValidRanges);
+            _rangeSpecs[Area.Value] = ValidRanges;
+            SetStatus(string.IsNullOrWhiteSpace(ValidRanges) || ValidRanges.Trim() == "*"
+                ? $"{Area.Label}: todas las direcciones válidas."
+                : $"{Area.Label}: solo responden {ValidRanges}. El resto devuelve excepción 02{(SilentOnInvalid ? " (o no responde)" : "")}.");
+        }
+        catch (Exception ex) { SetStatus(ex.Message, true); }
+    }
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsBitArea))] private Option<DataArea> _area;
     [ObservableProperty] private int _viewStart;
@@ -61,7 +80,11 @@ public partial class SlaveViewModel : ObservableObject
     [ObservableProperty] private string _status = "Detenido. Configure puerto y Unit ID y presione Iniciar.";
     [ObservableProperty] private bool _statusIsError;
 
-    partial void OnAreaChanged(Option<DataArea> value) => RebuildRows();
+    partial void OnAreaChanged(Option<DataArea> value)
+    {
+        ValidRanges = _rangeSpecs.TryGetValue(value.Value, out var spec) ? spec : "";
+        RebuildRows();
+    }
     partial void OnViewStartChanged(int value) => RebuildRows();
     partial void OnViewCountChanged(int value) => RebuildRows();
     partial void OnOneBasedChanged(bool value) => RebuildRows();

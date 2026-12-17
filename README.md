@@ -11,12 +11,19 @@ Un solo `MB-Hero.exe`, sin instalación ni runtime de .NET previo.
 - Lectura FC01/02/03/04, escritura FC05/06/15/16. Sondeo cíclico con reconexión automática.
 - Formatos: U16, S16, hex, binario, U32, S32, Float32, ASCII; orden de palabras ABCD/CDAB/BADC/DCBA.
 - Direcciones base 0 o base 1 (estilo 40001). Edición directa en la tabla escribe en el equipo.
+- Petición avanzada: cualquier código de función con datos en hex (07, 08, 11, 22, 23, 43...).
 
 **Esclavo TCP (simulador)**
 - Mapa de memoria completo (coils, discrete inputs, input y holding registers), editable.
 - Responde a uno, varios o todos los Unit ID. Varios maestros simultáneos.
-- Simulación de fallas: límite de direcciones (excepción 02) y retardo de respuesta (provocar timeouts). Valores cambiantes para pruebas.
+- Simulación de mapas con baches (rangos válidos por área, con excepción 02 o sin respuesta), límite de direcciones y retardo de respuesta (provocar timeouts). Valores cambiantes para pruebas.
 - Funciones soportadas: 01, 02, 03, 04, 05, 06, 15, 16, 22 (Mask Write), 23 (Read/Write Multiple).
+
+**Escáner de mapa**
+- Descubre automáticamente qué direcciones responden en coils, discrete inputs, input y holding registers.
+- Lee por bloques y subdivide ante excepción 02 (u opcionalmente 03/04 o timeout) hasta aislar cada bache.
+- Resolución, tamaño de bloque, pausa entre consultas y corte por timeouts consecutivos configurables.
+- Exporta rangos y valores a CSV; doble clic en un rango válido lo abre en el Maestro.
 
 **Monitor de tráfico**
 - Todas las tramas TX/RX en hex con hora (ms), tiempo de respuesta y decodificación.
@@ -35,7 +42,13 @@ Un solo `MB-Hero.exe`, sin instalación ni runtime de .NET previo.
 1. Abrir `MB-Hero.exe`.
 2. Pestaña **Esclavo TCP**: puerto `502` (o `5020`), Unit ID `1`, *Iniciar esclavo*.
 3. Pestaña **Maestro TCP**: IP `127.0.0.1`, mismo puerto, *Conectar*, *Leer*.
-4. Ver las tramas en **Monitor de tráfico**.
+4. Ver las tramas en **Escáner de mapa**
+- Descubre automáticamente qué direcciones responden en coils, discrete inputs, input y holding registers.
+- Lee por bloques y subdivide ante excepción 02 (u opcionalmente 03/04 o timeout) hasta aislar cada bache.
+- Resolución, tamaño de bloque, pausa entre consultas y corte por timeouts consecutivos configurables.
+- Exporta rangos y valores a CSV; doble clic en un rango válido lo abre en el Maestro.
+
+**Monitor de tráfico**.
 
 También se puede abrir dos instancias del exe (una como maestro, otra como esclavo).
 

@@ -89,7 +89,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
-                            <RowDefinition/><RowDefinition/><RowDefinition/>
+                            <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                         </Grid.RowDefinitions>
                         <Label Content="Límite de direcciones:"/>
                         <TextBox Grid.Column="1" Text="{Binding AddressLimit}"
@@ -98,6 +98,13 @@
                         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ResponseDelayMs}"
                                  ToolTip="Simula un equipo lento para probar timeouts del maestro."/>
                         <CheckBox Grid.Row="2" Grid.ColumnSpan="2" Content="Simular valores cambiantes (Input Reg. y Discrete Inputs)" IsChecked="{Binding Simulate}"/>
+                        <Label Grid.Row="3" Content="Válidas (área actual):"/>
+                        <DockPanel Grid.Row="3" Grid.Column="1">
+                            <Button DockPanel.Dock="Right" Content="Aplicar" MinWidth="0" Padding="6,2" Command="{Binding ApplyValidRangesCommand}"/>
+                            <TextBox Text="{Binding ValidRanges, UpdateSourceTrigger=PropertyChanged}"
+                                     ToolTip="Simula un mapa con baches. Ej.: 0-49, 100-103, 200-399. Vacío = todas válidas. Las demás responden excepción 02."/>
+                        </DockPanel>
+                        <CheckBox Grid.Row="4" Grid.ColumnSpan="2" Content="No responder en direcciones inválidas (provoca timeout)" IsChecked="{Binding SilentOnInvalid}"/>
                     </Grid>
                 </GroupBox>
                 <GroupBox Header="Maestros conectados">

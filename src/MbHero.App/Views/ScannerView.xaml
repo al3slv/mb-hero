@@ -1,0 +1,100 @@
+<UserControl x:Class="MbHero.App.Views.ScannerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="340"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock Margin="8,6" TextWrapping="Wrap" Foreground="Gray"
+                           Text="Usa la conexión y el Unit ID de la pestaña Maestro. Lee por bloques; cuando el equipo responde con excepción (o no responde), divide el bloque hasta ubicar exactamente los baches del mapa."/>
+                <GroupBox Header="Áreas">
+                    <WrapPanel>
+                        <CheckBox Content="Coils (01)" IsChecked="{Binding ScanCoils}"/>
+                        <CheckBox Content="Discrete Inputs (02)" IsChecked="{Binding ScanDiscrete}"/>
+                        <CheckBox Content="Input Registers (04)" IsChecked="{Binding ScanInput}"/>
+                        <CheckBox Content="Holding Registers (03)" IsChecked="{Binding ScanHolding}"/>
+                    </WrapPanel>
+                </GroupBox>
+                <GroupBox Header="Rango y velocidad">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                        </Grid.RowDefinitions>
+                        <Label Content="Desde:"/>
+                        <TextBox Grid.Column="1" Text="{Binding Start}"/>
+                        <Label Grid.Row="1" Content="Hasta:"/>
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding End}" ToolTip="Máximo 65535. Rangos grandes con muchos baches pueden tardar."/>
+                        <CheckBox Grid.Row="2" Grid.ColumnSpan="2" Content="Direcciones base 1" IsChecked="{Binding OneBased}"/>
+                        <Label Grid.Row="3" Content="Tamaño de bloque:"/>
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding BlockSize}" ToolTip="Registros por petición (máx. 125; bits máx. 2000). Algunos equipos limitan a menos (ej. 32 o 64)."/>
+                        <Label Grid.Row="4" Content="Resolución:"/>
+                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding Resolution}" ToolTip="1 = exacto, dirección por dirección. Valores mayores (ej. 10) escanean más rápido pero marcan los baches por grupos."/>
+                        <Label Grid.Row="5" Content="Pausa entre consultas (ms):"/>
+                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding DelayMs}" ToolTip="Evita saturar equipos lentos o gateways."/>
+                        <Label Grid.Row="6" Content="Abortar tras N timeouts:"/>
+                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding MaxTimeouts}" ToolTip="Timeouts seguidos antes de detener (0 = nunca)."/>
+                    </Grid>
+                </GroupBox>
+                <GroupBox Header="Criterio de bache">
+                    <StackPanel>
+                        <TextBlock Margin="4" TextWrapping="Wrap" Text="Excepción 02 (dirección ilegal) siempre se trata como bache."/>
+                        <CheckBox Content="También excepción 03/04" IsChecked="{Binding SplitOnOther}" ToolTip="Algunos equipos responden 03 o 04 en direcciones que no existen."/>
+                        <CheckBox Content="También timeout (equipo que no responde)" IsChecked="{Binding SplitOnTimeout}" ToolTip="Algunos equipos simplemente no responden si la dirección no existe. Conviene bajar el timeout del Maestro."/>
+                    </StackPanel>
+                </GroupBox>
+                <StackPanel Orientation="Horizontal" Margin="6">
+                    <Button Content="{Binding ScanText}" Command="{Binding ScanCommand}" Style="{StaticResource PrimaryButton}" MinWidth="120"/>
+                    <Button Content="Exportar CSV" Command="{Binding ExportCommand}"/>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <DockPanel Grid.Column="1">
+            <StackPanel DockPanel.Dock="Top" Margin="4">
+                <ProgressBar Height="16" Value="{Binding Progress}" Maximum="100"/>
+                <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4"/>
+                <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,2"/>
+                <WrapPanel>
+                    <CheckBox Content="Mostrar solo rangos válidos" IsChecked="{Binding OnlyValid}"/>
+                    <Button Content="Leer rango en Maestro" Command="{Binding SendToMasterCommand}" ToolTip="Abre el rango válido seleccionado en la pestaña Maestro (también con doble clic)"/>
+                </WrapPanel>
+            </StackPanel>
+            <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsReadOnly="True" MouseDoubleClick="Grid_MouseDoubleClick">
+                <DataGrid.RowStyle>
+                    <Style TargetType="DataGridRow">
+                        <Setter Property="Foreground" Value="#777"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Status}" Value="Valid">
+                                <Setter Property="Background" Value="#E8F5E9"/>
+                                <Setter Property="Foreground" Value="Black"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="OtherException">
+                                <Setter Property="Background" Value="#FFF8E1"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="NoResponse">
+                                <Setter Property="Background" Value="#FFEBEE"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </DataGrid.RowStyle>
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Área" Binding="{Binding Area}" Width="170"/>
+                    <DataGridTextColumn Header="Desde" Binding="{Binding From}" Width="70"/>
+                    <DataGridTextColumn Header="Hasta" Binding="{Binding To}" Width="70"/>
+                    <DataGridTextColumn Header="Cantidad" Binding="{Binding Count}" Width="75"/>
+                    <DataGridTextColumn Header="Estado" Binding="{Binding StatusText}" Width="120"/>
+                    <DataGridTextColumn Header="Detalle" Binding="{Binding Detail}" Width="*"/>
+                </DataGrid.Columns>
+            </DataGrid>
+        </DockPanel>
+    </Grid>
+</UserControl>

@@ -302,6 +302,45 @@ public partial class MasterViewModel : ObservableObject
     [RelayCommand]
     private void ResetStats() => _stats.Reset();
 
+    /// <summary>Cliente activo (lo reutiliza el escáner de mapa).</summary>
+    public ModbusMaster? Client => _master;
+
+    /// <summary>Carga una lectura desde otra pestaña (escáner) y la ejecuta.</summary>
+    public async Task LoadReadAsync(FunctionCode fc, int protocolStart, int quantity, bool oneBased)
+    {
+        OneBased = oneBased;
+        ReadFunction = Options.ReadFunctions.First(o => o.Value == fc);
+        StartAddress = protocolStart + Offset;
+        int max = fc is FunctionCode.ReadCoils or FunctionCode.ReadDiscreteInputs ? PduBuilder.MaxReadBits : PduBuilder.MaxReadRegisters;
+        Quantity = Math.Min(quantity, max);
+        Rows.Clear();
+        await ReadAsync();
+    }
+
+    // Petición avanzada: cualquier código de función
+    [ObservableProperty] private string _rawFunction = "03";
+    [ObservableProperty] private string _rawData = "00 00 00 0A";
+    [ObservableProperty] private string _rawResult = "";
+
+    [RelayCommand]
+    private async Task SendRawAsync()
+    {
+        if (_master == null) { SetStatus("Conecte primero.", true); return; }
+        try
+        {
+            var fcBytes = Hex.Parse(RawFunction);
+            if (fcBytes.Length != 1) throw new FormatException("El código de función es un byte en hex (ej. 03, 08, 2B).");
+            var pdu = new ModbusPdu(fcBytes.Concat(Hex.Parse(RawData)).ToArray());
+            var resp = await _master.SendRawAsync(UnitId, pdu);
+            var analysis = FrameAnalyzer.Analyze(MbapHeader.BuildAdu(0, UnitId, resp), FrameType.Tcp, FrameRole.Response);
+            var lines = analysis.Fields.Skip(4).Select(f => $"{f.Field}: {f.Meaning}   [{f.Bytes}]");
+            RawResult = $"Respuesta PDU: {resp}\n" + string.Join("\n", lines)
+                        + (analysis.Errors.Count > 0 ? "\n" + string.Join("\n", analysis.Errors.Select(e => "• " + e)) : "");
+            SetStatus(resp.IsException ? "El esclavo respondió con excepción." : "Respuesta recibida.", resp.IsException);
+        }
+        catch (Exception ex) { RawResult = ""; SetStatus("Petición fallida: " + ex.Message, true); }
+    }
+
     private void SetStatus(string text, bool error = false)
     {
         Status = text;

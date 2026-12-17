@@ -11,6 +11,9 @@
         <TabItem Header="  Esclavo TCP  ">
             <v:SlaveView DataContext="{Binding Slave}"/>
         </TabItem>
+        <TabItem Header="  Escáner de mapa  ">
+            <v:ScannerView DataContext="{Binding Scanner}"/>
+        </TabItem>
         <TabItem>
             <TabItem.Header>
                 <StackPanel Orientation="Horizontal">
