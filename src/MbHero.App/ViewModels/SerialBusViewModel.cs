@@ -11,6 +11,8 @@ using MbHero.Core.Protocol;
 using MbHero.Core.Serial;
 using Microsoft.Win32;
 
+using MbHero.App.Localization;
+
 namespace MbHero.App.ViewModels;
 
 public sealed class SniffRow
@@ -57,7 +59,7 @@ public partial class SerialBusViewModel : ObservableObject
     [ObservableProperty] private long _framesBad;
     [ObservableProperty] private bool _autoScroll = true;
     [ObservableProperty] private SniffRow? _selected;
-    public string SniffText => IsSniffing ? "Detener" : "Escuchar bus";
+    public string SniffText => IsSniffing ? Loc.T("Detener") : Loc.T("Escuchar bus");
 
     [RelayCommand]
     private async Task ToggleSniffAsync()
@@ -125,7 +127,7 @@ public partial class SerialBusViewModel : ObservableObject
     [ObservableProperty] private double _detectProgress;
     [ObservableProperty] private string _detectStatus = "";
     [ObservableProperty] private DetectRow? _selectedDetect;
-    public string DetectText => IsDetecting ? "Cancelar" : "Autodetectar";
+    public string DetectText => IsDetecting ? Loc.T("Cancelar") : Loc.T("Autodetectar");
     public ObservableCollection<DetectRow> DetectResults { get; } = new();
 
     [RelayCommand]

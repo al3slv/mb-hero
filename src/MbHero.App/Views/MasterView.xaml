@@ -13,7 +13,7 @@
                     <TextBlock Text="{Binding Status}" TextWrapping="Wrap" VerticalAlignment="Center">
                         <TextBlock.Style>
                             <Style TargetType="TextBlock">
-                                <Setter Property="Foreground" Value="#333"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding StatusIsError}" Value="True">
                                         <Setter Property="Foreground" Value="{StaticResource ErrBrush}"/>
@@ -110,7 +110,7 @@
                 </TabControl>
             </DockPanel>
 
-            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#EEE"/>
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="{DynamicResource SubtleBg}"/>
 
             <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
             <StackPanel>
@@ -156,7 +156,7 @@
                                  ToolTip="Bytes después del código de función. Ej. FC2B identificación: 0E 01 00"/>
                         <Button Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Content="Enviar" Command="{Binding SendRawCommand}"/>
                         <TextBox Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding RawResult}" IsReadOnly="True" TextWrapping="Wrap"
-                                 FontFamily="{StaticResource Mono}" FontSize="11" MinHeight="50" Background="#FAFAFA"/>
+                                 FontFamily="{StaticResource Mono}" FontSize="11" MinHeight="50" Background="{DynamicResource SubtleBg}"/>
                     </Grid>
                 </Expander>
             </StackPanel>

@@ -12,7 +12,7 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
-                        <Border Width="230" Margin="6" Padding="10" CornerRadius="6" Background="White" BorderThickness="2">
+                        <Border Width="230" Margin="6" Padding="10" CornerRadius="6" Background="{DynamicResource SurfaceBg}" BorderThickness="2">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="BorderBrush" Value="#D0D7DE"/>
@@ -20,6 +20,7 @@
                                         <DataTrigger Binding="{Binding InAlarm}" Value="True">
                                             <Setter Property="BorderBrush" Value="{StaticResource ErrBrush}"/>
                                             <Setter Property="Background" Value="#FFF5F5"/>
+                                            <Setter Property="TextElement.Foreground" Value="Black"/>
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
@@ -33,7 +34,7 @@
                                     <TextBlock Text="{Binding Value}" FontSize="30" FontWeight="Bold" FontFamily="{StaticResource Mono}">
                                         <TextBlock.Style>
                                             <Style TargetType="TextBlock">
-                                                <Setter Property="Foreground" Value="#1F2937"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource TextFg}"/>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding InAlarm}" Value="True">
                                                         <Setter Property="Foreground" Value="{StaticResource ErrBrush}"/>

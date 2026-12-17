@@ -8,6 +8,8 @@ using MbHero.Core.Protocol;
 using MbHero.Core.Slave;
 using Microsoft.Win32;
 
+using MbHero.App.Localization;
+
 namespace MbHero.App.ViewModels;
 
 public sealed class MapRangeRow
@@ -67,7 +69,7 @@ public partial class ScannerViewModel : ObservableObject
     [ObservableProperty] private string _status = "Conecte en la pestaña Maestro y elija las áreas a escanear.";
     [ObservableProperty] private string _summary = "";
     [ObservableProperty] private MapRangeRow? _selected;
-    public string ScanText => IsScanning ? "Cancelar" : "Escanear mapa";
+    public string ScanText => IsScanning ? Loc.T("Cancelar") : Loc.T("Escanear mapa");
 
     partial void OnOnlyValidChanged(bool value) => RebuildRows();
     partial void OnOneBasedChanged(bool value) => RebuildRows();

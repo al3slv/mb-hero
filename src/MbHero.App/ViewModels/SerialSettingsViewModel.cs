@@ -4,6 +4,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MbHero.Core.Serial;
 
+using MbHero.App.Localization;
+
 namespace MbHero.App.ViewModels;
 
 public enum ConnectionKind { Tcp, Rtu, RtuOverTcp }
@@ -14,37 +16,37 @@ public static class SerialOptions
     public static IReadOnlyList<int> DataBits { get; } = new[] { 8, 7 };
     public static IReadOnlyList<Option<Parity>> Parities { get; } = new[]
     {
-        new Option<Parity>("Ninguna (N)", Parity.None),
-        new Option<Parity>("Par (E)", Parity.Even),
-        new Option<Parity>("Impar (O)", Parity.Odd),
+        new Option<Parity>(Loc.T("Ninguna (N)"), Parity.None),
+        new Option<Parity>(Loc.T("Par (E)"), Parity.Even),
+        new Option<Parity>(Loc.T("Impar (O)"), Parity.Odd),
     };
     public static IReadOnlyList<Option<StopBits>> StopBits { get; } = new[]
     {
-        new Option<StopBits>("1", System.IO.Ports.StopBits.One),
-        new Option<StopBits>("2", System.IO.Ports.StopBits.Two),
+        new Option<StopBits>(Loc.T("1"), System.IO.Ports.StopBits.One),
+        new Option<StopBits>(Loc.T("2"), System.IO.Ports.StopBits.Two),
     };
     public static IReadOnlyList<Option<RtsMode>> RtsModes { get; } = new[]
     {
-        new Option<RtsMode>("Automático (conversor)", RtsMode.None),
-        new Option<RtsMode>("RTS alto al transmitir", RtsMode.HighOnTransmit),
-        new Option<RtsMode>("RTS bajo al transmitir", RtsMode.LowOnTransmit),
+        new Option<RtsMode>(Loc.T("Automático (conversor)"), RtsMode.None),
+        new Option<RtsMode>(Loc.T("RTS alto al transmitir"), RtsMode.HighOnTransmit),
+        new Option<RtsMode>(Loc.T("RTS bajo al transmitir"), RtsMode.LowOnTransmit),
     };
     public static IReadOnlyList<Option<EchoMode>> EchoModes { get; } = new[]
     {
-        new Option<EchoMode>("Auto (detectar)", EchoMode.Auto),
-        new Option<EchoMode>("Sí, descartar eco", EchoMode.On),
-        new Option<EchoMode>("No hay eco", EchoMode.Off),
+        new Option<EchoMode>(Loc.T("Auto (detectar)"), EchoMode.Auto),
+        new Option<EchoMode>(Loc.T("Sí, descartar eco"), EchoMode.On),
+        new Option<EchoMode>(Loc.T("No hay eco"), EchoMode.Off),
     };
     public static IReadOnlyList<Option<ConnectionKind>> MasterKinds { get; } = new[]
     {
-        new Option<ConnectionKind>("Modbus TCP", ConnectionKind.Tcp),
-        new Option<ConnectionKind>("Modbus RTU (puerto COM)", ConnectionKind.Rtu),
-        new Option<ConnectionKind>("RTU sobre TCP (conversor serie-Ethernet)", ConnectionKind.RtuOverTcp),
+        new Option<ConnectionKind>(Loc.T("Modbus TCP"), ConnectionKind.Tcp),
+        new Option<ConnectionKind>(Loc.T("Modbus RTU (puerto COM)"), ConnectionKind.Rtu),
+        new Option<ConnectionKind>(Loc.T("RTU sobre TCP (conversor serie-Ethernet)"), ConnectionKind.RtuOverTcp),
     };
     public static IReadOnlyList<Option<ConnectionKind>> SlaveKinds { get; } = new[]
     {
-        new Option<ConnectionKind>("Modbus TCP", ConnectionKind.Tcp),
-        new Option<ConnectionKind>("Modbus RTU (puerto COM)", ConnectionKind.Rtu),
+        new Option<ConnectionKind>(Loc.T("Modbus TCP"), ConnectionKind.Tcp),
+        new Option<ConnectionKind>(Loc.T("Modbus RTU (puerto COM)"), ConnectionKind.Rtu),
     };
 }
 

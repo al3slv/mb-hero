@@ -1,0 +1,56 @@
+<UserControl x:Class="MbHero.App.Views.DataLoggerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left" Margin="6">
+            <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="4,4,4,8"
+                       Text="Guarda en CSV los valores de todas las lecturas del Maestro (con escala, etiqueta y unidad). Un archivo por día; se abre directamente en Excel."/>
+            <GroupBox Header="Destino">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                    <Label Content="Carpeta:"/>
+                    <TextBox Grid.Column="1" Text="{Binding Folder}"/>
+                    <StackPanel Grid.Column="2" Orientation="Horizontal">
+                        <Button Content="Elegir..." Command="{Binding BrowseCommand}" MinWidth="0"/>
+                        <Button Content="Abrir carpeta" Command="{Binding OpenFolderCommand}" MinWidth="0"/>
+                    </StackPanel>
+                    <Label Grid.Row="1" Content="Prefijo:"/>
+                    <TextBox Grid.Row="1" Grid.Column="1" Width="160" HorizontalAlignment="Left" Text="{Binding Prefix}"/>
+                </Grid>
+            </GroupBox>
+            <GroupBox Header="Cuándo registrar">
+                <StackPanel>
+                    <WrapPanel>
+                        <Label Content="Modo:"/>
+                        <ComboBox Width="170" ItemsSource="{Binding Modes}" SelectedItem="{Binding Mode}"/>
+                        <Label Content="Cada (s):"/>
+                        <TextBox Width="60" Text="{Binding IntervalSeconds}" IsEnabled="{Binding Mode.Value}"/>
+                        <CheckBox Content="Solo filas con etiqueta" IsChecked="{Binding OnlyLabeled}"/>
+                    </WrapPanel>
+                    <WrapPanel>
+                        <Label Content="Iniciar a las (HH:mm):"/>
+                        <TextBox Width="60" Text="{Binding StartAtText}" ToolTip="Vacío = inmediatamente"/>
+                        <Label Content="Detener a las (HH:mm):"/>
+                        <TextBox Width="60" Text="{Binding StopAtText}" ToolTip="Vacío = sin hora de fin"/>
+                        <Label Content="Duración (min):"/>
+                        <TextBox Width="60" Text="{Binding DurationMinutes}" ToolTip="0 = sin límite"/>
+                    </WrapPanel>
+                    <CheckBox Content="Iniciar sondeo de todas las lecturas al comenzar" IsChecked="{Binding StartPolling}"/>
+                </StackPanel>
+            </GroupBox>
+            <StackPanel Orientation="Horizontal" Margin="6">
+                <Button Content="{Binding StartText}" Command="{Binding ToggleCommand}" Style="{StaticResource PrimaryButton}" MinWidth="140"/>
+                <TextBlock VerticalAlignment="Center" Margin="12,0">
+                    <Run Text="Filas registradas:"/> <Run Text="{Binding Rows, Mode=OneWay}" FontWeight="Bold"/>
+                </TextBlock>
+            </StackPanel>
+            <TextBlock Text="{Binding Status}" TextWrapping="Wrap" Margin="8,2"/>
+            <TextBlock TextWrapping="Wrap" Margin="8,2" Foreground="Gray">
+                <Run Text="Archivo:"/> <Run Text="{Binding CurrentFile, Mode=OneWay}"/>
+            </TextBlock>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

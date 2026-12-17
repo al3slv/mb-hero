@@ -25,13 +25,13 @@
                 <Style TargetType="DataGridRow">
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Direction}" Value="Tx">
-                            <Setter Property="Foreground" Value="#1F4E9C"/>
+                            <Setter Property="Foreground" Value="{DynamicResource TxFg}"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Direction}" Value="Rx">
-                            <Setter Property="Foreground" Value="#1B5E20"/>
+                            <Setter Property="Foreground" Value="{DynamicResource RxFg}"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Direction}" Value="Info">
-                            <Setter Property="Foreground" Value="#757575"/>
+                            <Setter Property="Foreground" Value="{DynamicResource MutedFg}"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding Direction}" Value="Warning">
                             <Setter Property="Background" Value="#FFF3E0"/>

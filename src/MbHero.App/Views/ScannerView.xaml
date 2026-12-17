@@ -70,18 +70,21 @@
             <DataGrid ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsReadOnly="True" MouseDoubleClick="Grid_MouseDoubleClick">
                 <DataGrid.RowStyle>
                     <Style TargetType="DataGridRow">
-                        <Setter Property="Foreground" Value="#777"/>
+                        <Setter Property="Foreground" Value="{DynamicResource MutedFg}"/>
                         <Style.Triggers>
                             <DataTrigger Binding="{Binding Status}" Value="Valid">
                                 <Setter Property="Background" Value="#E8F5E9"/>
+                                <Setter Property="Foreground" Value="Black"/>
                                 <Setter Property="Foreground" Value="Black"/>
                                 <Setter Property="FontWeight" Value="SemiBold"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Status}" Value="OtherException">
                                 <Setter Property="Background" Value="#FFF8E1"/>
+                                <Setter Property="Foreground" Value="Black"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding Status}" Value="NoResponse">
                                 <Setter Property="Background" Value="#FFEBEE"/>
+                                <Setter Property="Foreground" Value="Black"/>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>

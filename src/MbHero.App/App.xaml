@@ -13,6 +13,16 @@
         <SolidColorBrush x:Key="ErrBrush" Color="#C62828"/>
         <SolidColorBrush x:Key="WarnBrush" Color="#B26A00"/>
         <FontFamily x:Key="Mono">Consolas</FontFamily>
+        <!-- Pinceles dependientes del tema (se reemplazan en modo oscuro) -->
+        <SolidColorBrush x:Key="TextFg" Color="#333333"/>
+        <SolidColorBrush x:Key="MutedFg" Color="#757575"/>
+        <SolidColorBrush x:Key="SubtleBg" Color="#FAFAFA"/>
+        <SolidColorBrush x:Key="SurfaceBg" Color="White"/>
+        <SolidColorBrush x:Key="TxFg" Color="#1F4E9C"/>
+        <SolidColorBrush x:Key="RxFg" Color="#1B5E20"/>
+        <SolidColorBrush x:Key="ChartBg" Color="White"/>
+        <SolidColorBrush x:Key="ChartGrid" Color="#E6E6E6"/>
+        <SolidColorBrush x:Key="ChartText" Color="#555555"/>
 
         <Style TargetType="GroupBox">
             <Setter Property="Margin" Value="4"/>

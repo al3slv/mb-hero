@@ -49,6 +49,7 @@
                     <Style.Triggers>
                         <DataTrigger Binding="{Binding Changed}" Value="True">
                             <Setter Property="Background" Value="#FFF3C4"/>
+                            <Setter Property="Foreground" Value="Black"/>
                         </DataTrigger>
                         <DataTrigger Binding="{Binding InAlarm}" Value="True">
                             <Setter Property="Foreground" Value="{StaticResource ErrBrush}"/>

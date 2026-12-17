@@ -3,9 +3,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MbHero.Core.Diagnostics;
 using MbHero.Core.Master;
+using MbHero.Core.Profiles;
 using MbHero.Core.Protocol;
 using MbHero.Core.Serial;
 using MbHero.Core.Transport;
+
+using MbHero.App.Localization;
 
 namespace MbHero.App.ViewModels;
 
@@ -51,7 +54,7 @@ public partial class MasterViewModel : ObservableObject
     [ObservableProperty] private bool _autoReconnect = true;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ConnectText))] private bool _isConnected;
     [ObservableProperty] private bool _editInTable = true;
-    public string ConnectText => IsConnected ? "Desconectar" : "Conectar";
+    public string ConnectText => IsConnected ? Loc.T("Desconectar") : Loc.T("Conectar");
     public bool IsSerial => Kind.Value == ConnectionKind.Rtu;
     public bool IsNetwork => !IsSerial;
     public IModbusTransport? Transport => _transport;
@@ -273,6 +276,114 @@ public partial class MasterViewModel : ObservableObject
 
     [RelayCommand]
     private void ResetStats() => _stats.Reset();
+
+    public DeviceProfile ToProfile(string name)
+    {
+        var st = Serial.ToSettings();
+        return new DeviceProfile
+        {
+            Name = name,
+            Connection = new ConnectionProfile
+            {
+                Kind = Kind.Value.ToString(), Host = Host, Port = Port, UnitId = UnitId, TimeoutMs = TimeoutMs,
+                Retries = Retries, MinIntervalMs = MinIntervalMs,
+                Serial = new SerialProfile
+                {
+                    Port = st.PortName, BaudRate = st.BaudRate, DataBits = st.DataBits, Parity = st.Parity.ToString(),
+                    StopBits = st.StopBits.ToString(), Rts = st.Rts.ToString(), Echo = st.Echo.ToString(), Dtr = st.DtrEnable,
+                    InterFrameMs = Serial.InterFrameMs, SilenceMs = Serial.SilenceMs,
+                },
+            },
+            Blocks = Blocks.Select(b => b.ToProfile()).ToList(),
+        };
+    }
+
+    public async Task ApplyProfileAsync(DeviceProfile p, bool includeConnection = true)
+    {
+        if (includeConnection)
+        {
+            if (IsConnected) await DisconnectAsync();
+            var c = p.Connection;
+            if (Enum.TryParse<ConnectionKind>(c.Kind, out var k)) Kind = SerialOptions.MasterKinds.First(o => o.Value == k);
+            Host = c.Host; Port = c.Port; UnitId = c.UnitId; TimeoutMs = c.TimeoutMs; Retries = c.Retries; MinIntervalMs = c.MinIntervalMs;
+            var s = c.Serial;
+            Serial.PortName = s.Port;
+            Serial.SelectedPort = Serial.Ports.FirstOrDefault(x => x.PortName == s.Port) ?? Serial.SelectedPort;
+            Serial.BaudRate = s.BaudRate; Serial.DataBits = s.DataBits;
+            if (Enum.TryParse<System.IO.Ports.Parity>(s.Parity, out var par)) Serial.Parity = SerialOptions.Parities.First(o => o.Value == par);
+            if (Enum.TryParse<System.IO.Ports.StopBits>(s.StopBits, out var sb)) Serial.StopBits = SerialOptions.StopBits.FirstOrDefault(o => o.Value == sb) ?? Serial.StopBits;
+            if (Enum.TryParse<RtsMode>(s.Rts, out var rts)) Serial.Rts = SerialOptions.RtsModes.First(o => o.Value == rts);
+            if (Enum.TryParse<EchoMode>(s.Echo, out var echo)) Serial.Echo = SerialOptions.EchoModes.First(o => o.Value == echo);
+            Serial.DtrEnable = s.Dtr; Serial.InterFrameMs = s.InterFrameMs; Serial.SilenceMs = s.SilenceMs;
+        }
+        if (p.Blocks.Count > 0)
+        {
+            foreach (var b in Blocks.ToList()) { b.StopPolling(); foreach (var r in b.Rows) { r.InTrend = false; r.InPanel = false; } }
+            Blocks.Clear();
+            PanelRows.Clear();
+            _blockCounter = 0;
+            foreach (var bp in p.Blocks) AddBlock().ApplyProfile(bp);
+            SelectedBlock = Blocks.FirstOrDefault();
+        }
+        SetStatus($"Perfil '{p.Name}' cargado." + (string.IsNullOrEmpty(p.Description) ? "" : " " + p.Description));
+    }
+
+    /// <summary>Crea lecturas a partir de un mapa importado (CSV/Excel).</summary>
+    public void ApplyMap(ImportResult map, int maxGap, bool replace)
+    {
+        if (replace)
+        {
+            foreach (var b in Blocks.ToList()) b.StopPolling();
+            Blocks.Clear(); PanelRows.Clear(); _blockCounter = 0;
+        }
+        foreach (var (area, start, qty, entries) in MapImporter.PlanBlocks(map.Entries, maxGap))
+        {
+            var fc = area switch
+            {
+                MbHero.Core.Slave.DataArea.Coils => 1, MbHero.Core.Slave.DataArea.DiscreteInputs => 2,
+                MbHero.Core.Slave.DataArea.InputRegisters => 4, _ => 3,
+            };
+            var order = entries.Select(e => e.WordOrder).FirstOrDefault(o => o != null) ?? WordOrder.ABCD;
+            var bp = new BlockProfile
+            {
+                Name = entries[0].Label.Length > 0 ? entries[0].Label : $"Bloque {start}",
+                Function = fc, Start = start, Quantity = qty, WordOrder = order.ToString(),
+                Rows = entries.Select(e => new RowProfile
+                {
+                    Address = e.Address, Label = e.Label, Unit = e.Unit, Format = e.Format.ToString(),
+                    Scale = e.Scale, Offset = e.Offset, Decimals = e.Decimals,
+                }).ToList(),
+            };
+            AddBlock().ApplyProfile(bp);
+        }
+        SelectedBlock = Blocks.FirstOrDefault();
+    }
+
+    /// <summary>Mapa actual (todas las filas con etiqueta) para exportar.</summary>
+    public List<MapEntry> CurrentMap()
+    {
+        var list = new List<MapEntry>();
+        foreach (var b in Blocks)
+        {
+            var area = b.Function switch
+            {
+                FunctionCode.ReadCoils => MbHero.Core.Slave.DataArea.Coils,
+                FunctionCode.ReadDiscreteInputs => MbHero.Core.Slave.DataArea.DiscreteInputs,
+                FunctionCode.ReadInputRegisters => MbHero.Core.Slave.DataArea.InputRegisters,
+                _ => MbHero.Core.Slave.DataArea.HoldingRegisters,
+            };
+            foreach (var r in b.Rows.Where(r => r.Label.Length > 0))
+                list.Add(new MapEntry(area, r.Address, r.Label, r.RowFormat?.Value ?? b.Format.Value, r.Scale, r.Offset, r.Unit, r.Decimals, b.WordOrder.Value));
+        }
+        return list;
+    }
+
+    // Alarmas: se registran en el monitor de tráfico al entrar/salir de rango
+    internal void OnAlarmChanged(RegisterRow r)
+    {
+        if (r.InAlarm) _monitor.Warning("Alarma", $"{r.Title} = {r.Value} {r.Unit} fuera de rango ({r.AlarmLow?.ToString() ?? "-"} .. {r.AlarmHigh?.ToString() ?? "-"}).");
+        else _monitor.Info("Alarma", $"{r.Title} volvió al rango normal ({r.Value} {r.Unit}).");
+    }
 
     public void SetStatus(string text, bool error = false)
     {

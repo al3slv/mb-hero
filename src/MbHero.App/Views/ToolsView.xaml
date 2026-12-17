@@ -1,6 +1,7 @@
 <UserControl x:Class="MbHero.App.Views.ToolsView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MbHero.App.ViewModels">
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="3*"/>
@@ -8,6 +9,7 @@
         </Grid.ColumnDefinitions>
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
@@ -46,7 +48,7 @@
         </GroupBox>
 
         <!-- Red + escaneo -->
-        <GroupBox Grid.Column="1" Grid.RowSpan="2" Header="Diagnóstico de red y direcciones">
+        <GroupBox Grid.Column="1" Grid.RowSpan="3" Header="Diagnóstico de red y direcciones">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
                     <WrapPanel>
@@ -56,7 +58,7 @@
                         <TextBox Width="55" Text="{Binding NetPort}"/>
                         <Button Content="Probar conexión" Command="{Binding TestNetworkCommand}" ToolTip="Ping ICMP + apertura de conexión TCP al puerto"/>
                     </WrapPanel>
-                    <TextBox Text="{Binding NetResult}" IsReadOnly="True" TextWrapping="Wrap" MinHeight="70" Background="#FAFAFA"/>
+                    <TextBox Text="{Binding NetResult}" IsReadOnly="True" TextWrapping="Wrap" MinHeight="70" Background="{DynamicResource SubtleBg}"/>
                     <Separator Margin="0,8"/>
                     <TextBlock FontWeight="SemiBold" Text="Escaneo de Unit ID / direcciones de esclavo" Margin="4,0"/>
                     <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="4,0,4,4"
@@ -76,9 +78,11 @@
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding Outcome}" Value="Responded">
                                     <Setter Property="Background" Value="#E8F5E9"/>
+                                <Setter Property="Foreground" Value="Black"/>
                                 </DataTrigger>
                                 <DataTrigger Binding="{Binding Outcome}" Value="Exception">
                                     <Setter Property="Background" Value="#FFF8E1"/>
+                                <Setter Property="Foreground" Value="Black"/>
                                 </DataTrigger>
                             </Style.Triggers>
                         </Style>
@@ -100,7 +104,20 @@
                     <Button DockPanel.Dock="Right" Content="Calcular" Command="{Binding ComputeCrcCommand}"/>
                     <TextBox Text="{Binding CrcInput, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource Mono}"/>
                 </DockPanel>
-                <TextBox Text="{Binding CrcResult}" IsReadOnly="True" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Background="#FAFAFA"/>
+                <TextBox Text="{Binding CrcResult}" IsReadOnly="True" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Background="{DynamicResource SubtleBg}"/>
+            </StackPanel>
+        </GroupBox>
+        <!-- Conversor -->
+        <GroupBox Grid.Row="2" Header="Conversor de valores">
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Convertir" Command="{Binding ConvertCommand}"/>
+                    <ComboBox DockPanel.Dock="Right" Width="170" ItemsSource="{x:Static vm:Options.Formats}" SelectedItem="{Binding ConvFormat}"/>
+                    <Label DockPanel.Dock="Left" Content="Valor:"/>
+                    <TextBox Text="{Binding ConvInput, UpdateSourceTrigger=PropertyChanged}" FontFamily="{StaticResource Mono}"
+                             ToolTip="Ej.: 3.14 (float), -1 (con signo), 0x1A2B (hex), 100000 (32 bits)"/>
+                </DockPanel>
+                <TextBox Text="{Binding ConvResult}" IsReadOnly="True" FontFamily="{StaticResource Mono}" TextWrapping="Wrap" Background="{DynamicResource SubtleBg}" MinHeight="40"/>
             </StackPanel>
         </GroupBox>
     </Grid>

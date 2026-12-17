@@ -5,6 +5,8 @@ using MbHero.Core.Diagnostics;
 using MbHero.Core.Protocol;
 using MbHero.Core.Transport;
 
+using MbHero.App.Localization;
+
 namespace MbHero.App.ViewModels;
 
 /// <summary>Herramientas: analizador de tramas, CRC, prueba de red y escaneo de Unit ID.</summary>
@@ -15,20 +17,20 @@ public partial class ToolsViewModel : ObservableObject
 
     private readonly MasterViewModel _masterVm;
 
-    public ToolsViewModel(TrafficMonitor monitor, MasterViewModel masterVm) { _monitor = monitor; _masterVm = masterVm; }
+    public ToolsViewModel(TrafficMonitor monitor, MasterViewModel masterVm) { _monitor = monitor; _masterVm = masterVm; _convFormat = Options.Formats[6]; }
 
     // Analizador
     public IReadOnlyList<Option<FrameType>> FrameTypes { get; } = new[]
     {
-        new Option<FrameType>("Detectar automáticamente", FrameType.Auto),
-        new Option<FrameType>("Modbus TCP (MBAP)", FrameType.Tcp),
-        new Option<FrameType>("Modbus RTU (CRC)", FrameType.Rtu),
+        new Option<FrameType>(Loc.T("Detectar automáticamente"), FrameType.Auto),
+        new Option<FrameType>(Loc.T("Modbus TCP (MBAP)"), FrameType.Tcp),
+        new Option<FrameType>(Loc.T("Modbus RTU (CRC)"), FrameType.Rtu),
     };
     public IReadOnlyList<Option<FrameRole>> FrameRoles { get; } = new[]
     {
-        new Option<FrameRole>("Detectar automáticamente", FrameRole.Auto),
-        new Option<FrameRole>("Petición (maestro → esclavo)", FrameRole.Request),
-        new Option<FrameRole>("Respuesta (esclavo → maestro)", FrameRole.Response),
+        new Option<FrameRole>(Loc.T("Detectar automáticamente"), FrameRole.Auto),
+        new Option<FrameRole>(Loc.T("Petición (maestro → esclavo)"), FrameRole.Request),
+        new Option<FrameRole>(Loc.T("Respuesta (esclavo → maestro)"), FrameRole.Response),
     };
 
     [ObservableProperty] private string _frameText = "00 01 00 00 00 06 01 03 00 00 00 0A";
@@ -83,6 +85,40 @@ public partial class ToolsViewModel : ObservableObject
         catch (Exception ex) { CrcResult = ex.Message; }
     }
 
+    // Conversor de valores: un valor en cualquier formato → todos los formatos y órdenes de palabras
+    [ObservableProperty] private string _convInput = "3.14";
+    [ObservableProperty] private Option<DataFormat>? _convFormat;
+    [ObservableProperty] private string _convResult = "";
+
+    [RelayCommand]
+    private void Convert()
+    {
+        try
+        {
+            var fmt = ConvFormat?.Value ?? DataFormat.Float32;
+            var sb = new System.Text.StringBuilder();
+            foreach (var order in new[] { WordOrder.ABCD, WordOrder.CDAB, WordOrder.BADC, WordOrder.DCBA })
+            {
+                var regs = DataConverter.Parse(ConvInput, fmt, order);
+                var hex = string.Join(" ", regs.Select(r => r.ToString("X4")));
+                var dec = string.Join(" ", regs.Select(r => r.ToString()));
+                sb.AppendLine($"{order}: registros hex [{hex}]  dec [{dec}]");
+                if (regs.Length == 1) break;
+            }
+            var r0 = DataConverter.Parse(ConvInput, fmt, WordOrder.ABCD);
+            ushort a = r0[0], b = r0.Length > 1 ? r0[1] : (ushort)0;
+            sb.AppendLine();
+            sb.AppendLine($"Como 16 bits: {a} sin signo, {(short)a} con signo, binario {System.Convert.ToString(a, 2).PadLeft(16, '0')}");
+            if (r0.Length > 1)
+            {
+                sb.AppendLine($"Como 32 bits ABCD: {DataConverter.Combine32(a, b, WordOrder.ABCD)} sin signo, {(int)DataConverter.Combine32(a, b, WordOrder.ABCD)} con signo, float {DataConverter.ToFloat(a, b, WordOrder.ABCD).ToString("G7", System.Globalization.CultureInfo.InvariantCulture)}");
+                sb.AppendLine($"Mismos registros leídos como CDAB: float {DataConverter.ToFloat(a, b, WordOrder.CDAB).ToString("G7", System.Globalization.CultureInfo.InvariantCulture)}, entero {(int)DataConverter.Combine32(a, b, WordOrder.CDAB)}");
+            }
+            ConvResult = sb.ToString().TrimEnd();
+        }
+        catch (Exception ex) { ConvResult = "Valor inválido para el formato: " + ex.Message; }
+    }
+
     // Red
     [ObservableProperty] private string _netHost = "127.0.0.1";
     [ObservableProperty] private int _netPort = 502;
@@ -114,7 +150,7 @@ public partial class ToolsViewModel : ObservableObject
     [ObservableProperty] private int _scanTimeoutMs = 200;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ScanText))] private bool _isScanning;
     [ObservableProperty] private string _scanStatus = "";
-    public string ScanText => IsScanning ? "Cancelar" : "Escanear";
+    public string ScanText => IsScanning ? Loc.T("Cancelar") : Loc.T("Escanear");
     public ObservableCollection<ScanResult> ScanResults { get; } = new();
 
     [RelayCommand]

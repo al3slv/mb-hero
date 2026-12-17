@@ -1,42 +1,156 @@
 <Window x:Class="MbHero.App.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:MbHero.App"
         xmlns:v="clr-namespace:MbHero.App.Views"
         Title="{Binding Title}" Height="800" Width="1320" MinHeight="560" MinWidth="900"
-        WindowStartupLocation="CenterScreen" FontSize="13">
-    <TabControl Margin="4" SelectedIndex="{Binding SelectedTab}">
-        <TabItem Header="  Maestro  ">
-            <v:MasterView DataContext="{Binding Master}"/>
-        </TabItem>
-        <TabItem Header="  Tendencia  ">
-            <v:TrendView DataContext="{Binding Trend}"/>
-        </TabItem>
-        <TabItem Header="  Panel  ">
-            <v:PanelView DataContext="{Binding Master}"/>
-        </TabItem>
-        <TabItem Header="  Esclavo  ">
-            <v:SlaveView DataContext="{Binding Slave}"/>
-        </TabItem>
-        <TabItem Header="  Escáner de mapa  ">
-            <v:ScannerView DataContext="{Binding Scanner}"/>
-        </TabItem>
-        <TabItem Header="  Bus serie RS-485  ">
-            <v:SerialBusView DataContext="{Binding SerialBus}"/>
-        </TabItem>
-        <TabItem>
-            <TabItem.Header>
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="  Monitor de tráfico "/>
-                    <Border Background="{StaticResource ErrBrush}" CornerRadius="7" Padding="5,0" Margin="2,0,2,0"
-                            Visibility="{Binding Traffic.ProblemCount, Converter={StaticResource NonZeroToVis}}">
-                        <TextBlock Text="{Binding Traffic.ProblemCount}" Foreground="White" FontSize="11"/>
-                    </Border>
-                </StackPanel>
-            </TabItem.Header>
-            <v:TrafficView DataContext="{Binding Traffic}"/>
-        </TabItem>
-        <TabItem Header="  Herramientas  ">
-            <v:ToolsView DataContext="{Binding Tools}"/>
-        </TabItem>
-    </TabControl>
+        WindowStartupLocation="CenterScreen" FontSize="{Binding FontSize}" Closing="Window_Closing">
+    <Window.Resources>
+        <local:BindingProxy x:Key="Main" Data="{Binding}"/>
+        <Style x:Key="DynItem" TargetType="MenuItem">
+            <Setter Property="Header" Value="{Binding Header}"/>
+            <Setter Property="CommandParameter" Value="{Binding Parameter}"/>
+        </Style>
+    </Window.Resources>
+    <Window.InputBindings>
+        <KeyBinding Key="F9" Command="{Binding ToggleConnectCommand}"/>
+        <KeyBinding Key="F5" Command="{Binding ReadCurrentCommand}"/>
+        <KeyBinding Key="F5" Modifiers="Shift" Command="{Binding Master.ReadAllCommand}"/>
+        <KeyBinding Key="F6" Command="{Binding PollCurrentCommand}"/>
+        <KeyBinding Key="N" Modifiers="Ctrl" Command="{Binding NewReadCommand}"/>
+        <KeyBinding Key="W" Modifiers="Ctrl" Command="{Binding CloseReadCommand}"/>
+        <KeyBinding Key="D" Modifiers="Ctrl" Command="{Binding AddFavoriteCommand}"/>
+        <KeyBinding Key="O" Modifiers="Ctrl" Command="{Binding OpenProfileCommand}"/>
+        <KeyBinding Key="S" Modifiers="Ctrl" Command="{Binding SaveProfileCommand}"/>
+        <KeyBinding Key="I" Modifiers="Ctrl" Command="{Binding ImportMapCommand}"/>
+        <KeyBinding Key="L" Modifiers="Ctrl" Command="{Binding Traffic.ClearCommand}"/>
+        <KeyBinding Key="OemPlus" Modifiers="Ctrl" Command="{Binding FontLargerCommand}"/>
+        <KeyBinding Key="Add" Modifiers="Ctrl" Command="{Binding FontLargerCommand}"/>
+        <KeyBinding Key="OemMinus" Modifiers="Ctrl" Command="{Binding FontSmallerCommand}"/>
+        <KeyBinding Key="Subtract" Modifiers="Ctrl" Command="{Binding FontSmallerCommand}"/>
+        <KeyBinding Key="D1" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="0"/>
+        <KeyBinding Key="D2" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="1"/>
+        <KeyBinding Key="D3" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="2"/>
+        <KeyBinding Key="D4" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="3"/>
+        <KeyBinding Key="D5" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="4"/>
+        <KeyBinding Key="D6" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="5"/>
+        <KeyBinding Key="D7" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="6"/>
+        <KeyBinding Key="D8" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="7"/>
+        <KeyBinding Key="D9" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="8"/>
+    </Window.InputBindings>
+    <DockPanel>
+        <Menu DockPanel.Dock="Top" Padding="2">
+            <MenuItem Header="Archivo">
+                <MenuItem Header="Nuevo perfil" Command="{Binding NewProfileCommand}"/>
+                <MenuItem Header="Abrir perfil..." Command="{Binding OpenProfileCommand}" InputGestureText="Ctrl+O"/>
+                <MenuItem Header="Guardar perfil" Command="{Binding SaveProfileCommand}" InputGestureText="Ctrl+S"/>
+                <MenuItem Header="Guardar perfil como..." Command="{Binding SaveProfileAsCommand}"/>
+                <MenuItem Header="Recientes" ItemsSource="{Binding RecentItems}">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource DynItem}">
+                            <Setter Property="Command" Value="{Binding Data.OpenRecentCommand, Source={StaticResource Main}}"/>
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
+                <Separator/>
+                <MenuItem Header="Plantillas de equipos" ItemsSource="{Binding TemplateItems}">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource DynItem}">
+                            <Setter Property="Command" Value="{Binding Data.LoadTemplateCommand, Source={StaticResource Main}}"/>
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
+                <MenuItem Header="Guardar como plantilla..." Command="{Binding SaveAsTemplateCommand}"/>
+                <Separator/>
+                <MenuItem Header="Importar mapa (CSV / Excel)..." Command="{Binding ImportMapCommand}" InputGestureText="Ctrl+I"/>
+                <MenuItem Header="Exportar mapa CSV..." Command="{Binding ExportMapCommand}"/>
+                <Separator/>
+                <MenuItem Header="Salir" Command="{Binding ExitCommand}"/>
+            </MenuItem>
+            <MenuItem Header="Lecturas">
+                <MenuItem Header="Conectar / desconectar" Command="{Binding ToggleConnectCommand}" InputGestureText="F9"/>
+                <Separator/>
+                <MenuItem Header="Nueva lectura" Command="{Binding NewReadCommand}" InputGestureText="Ctrl+N"/>
+                <MenuItem Header="Cerrar lectura" Command="{Binding CloseReadCommand}" InputGestureText="Ctrl+W"/>
+                <MenuItem Header="Leer lectura actual" Command="{Binding ReadCurrentCommand}" InputGestureText="F5"/>
+                <MenuItem Header="Leer todas" Command="{Binding Master.ReadAllCommand}" InputGestureText="Shift+F5"/>
+                <MenuItem Header="Sondeo lectura actual" Command="{Binding PollCurrentCommand}" InputGestureText="F6"/>
+                <Separator/>
+                <MenuItem Header="Guardar lectura actual en favoritos" Command="{Binding AddFavoriteCommand}" InputGestureText="Ctrl+D"/>
+                <MenuItem Header="Favoritos" ItemsSource="{Binding FavoriteItems}">
+                    <MenuItem.ItemContainerStyle>
+                        <Style TargetType="MenuItem" BasedOn="{StaticResource DynItem}">
+                            <Setter Property="Command" Value="{Binding Data.OpenFavoriteCommand, Source={StaticResource Main}}"/>
+                        </Style>
+                    </MenuItem.ItemContainerStyle>
+                </MenuItem>
+                <MenuItem Header="Quitar favoritos" Command="{Binding ClearFavoritesCommand}"/>
+            </MenuItem>
+            <MenuItem Header="Ver">
+                <MenuItem Header="Tema">
+                    <MenuItem Header="Clásico" Command="{Binding SetThemeCommand}" CommandParameter="Clasico"/>
+                    <MenuItem Header="Moderno claro" Command="{Binding SetThemeCommand}" CommandParameter="Claro"/>
+                    <MenuItem Header="Moderno oscuro" Command="{Binding SetThemeCommand}" CommandParameter="Oscuro"/>
+                </MenuItem>
+                <MenuItem Header="Tamaño de letra">
+                    <MenuItem Header="Aumentar" Command="{Binding FontLargerCommand}" InputGestureText="Ctrl +"/>
+                    <MenuItem Header="Reducir" Command="{Binding FontSmallerCommand}" InputGestureText="Ctrl -"/>
+                    <MenuItem Header="Normal" Command="{Binding FontResetCommand}"/>
+                </MenuItem>
+                <MenuItem Header="Idioma">
+                    <MenuItem Header="Español" Command="{Binding SetLanguageCommand}" CommandParameter="es"/>
+                    <MenuItem Header="English" Command="{Binding SetLanguageCommand}" CommandParameter="en"/>
+                </MenuItem>
+            </MenuItem>
+            <MenuItem Header="Ayuda">
+                <MenuItem Header="Atajos de teclado" Command="{Binding ShowShortcutsCommand}"/>
+                <MenuItem Header="Acerca de MB-Hero" Command="{Binding ShowAboutCommand}"/>
+            </MenuItem>
+        </Menu>
+        <TabControl Margin="4" SelectedIndex="{Binding SelectedTab}">
+            <TabItem Header="  Maestro  ">
+                <v:MasterView DataContext="{Binding Master}"/>
+            </TabItem>
+            <TabItem Header="  Tendencia  ">
+                <v:TrendView DataContext="{Binding Trend}"/>
+            </TabItem>
+            <TabItem Header="  Panel  ">
+                <v:PanelView DataContext="{Binding Master}"/>
+            </TabItem>
+            <TabItem Header="  Esclavo  ">
+                <v:SlaveView DataContext="{Binding Slave}"/>
+            </TabItem>
+            <TabItem Header="  Escáner de mapa  ">
+                <v:ScannerView DataContext="{Binding Scanner}"/>
+            </TabItem>
+            <TabItem Header="  Bus serie RS-485  ">
+                <v:SerialBusView DataContext="{Binding SerialBus}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="  Registro de datos "/>
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource ErrBrush}" Margin="2,0"
+                                 Visibility="{Binding Logger.IsLogging, Converter={StaticResource BoolToVis}}"/>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:DataLoggerView DataContext="{Binding Logger}"/>
+            </TabItem>
+            <TabItem>
+                <TabItem.Header>
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="  Monitor de tráfico "/>
+                        <Border Background="{StaticResource ErrBrush}" CornerRadius="7" Padding="5,0" Margin="2,0,2,0"
+                                Visibility="{Binding Traffic.ProblemCount, Converter={StaticResource NonZeroToVis}}">
+                            <TextBlock Text="{Binding Traffic.ProblemCount}" Foreground="White" FontSize="11"/>
+                        </Border>
+                    </StackPanel>
+                </TabItem.Header>
+                <v:TrafficView DataContext="{Binding Traffic}"/>
+            </TabItem>
+            <TabItem Header="  Herramientas  ">
+                <v:ToolsView DataContext="{Binding Tools}"/>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
 </Window>

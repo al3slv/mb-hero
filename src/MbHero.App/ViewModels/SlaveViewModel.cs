@@ -10,6 +10,8 @@ using MbHero.Core.Serial;
 using MbHero.Core.Slave;
 using DataFormat = MbHero.Core.Protocol.DataFormat;
 
+using MbHero.App.Localization;
+
 namespace MbHero.App.ViewModels;
 
 /// <summary>Esclavo (servidor) Modbus TCP simulado con mapa de memoria editable.</summary>
@@ -51,7 +53,7 @@ public partial class SlaveViewModel : ObservableObject
     [ObservableProperty] private int _port = 502;
     [ObservableProperty] private string _unitIds = "1";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(StartText))] private bool _isRunning;
-    public string StartText => IsRunning ? "Detener esclavo" : "Iniciar esclavo";
+    public string StartText => IsRunning ? Loc.T("Detener esclavo") : Loc.T("Iniciar esclavo");
 
     [ObservableProperty] private int _addressLimit = 65536;
     [ObservableProperty] private int _responseDelayMs;

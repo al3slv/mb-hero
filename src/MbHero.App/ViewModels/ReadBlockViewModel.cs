@@ -3,7 +3,10 @@ using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MbHero.Core.Master;
+using MbHero.Core.Profiles;
 using MbHero.Core.Protocol;
+
+using MbHero.App.Localization;
 
 namespace MbHero.App.ViewModels;
 
@@ -44,7 +47,7 @@ public partial class ReadBlockViewModel : ObservableObject
     [ObservableProperty] private bool _showExtra = true;
     [ObservableProperty] private bool _showStats;
     [ObservableProperty] private bool _showBitView;
-    public string PollText => IsPolling ? "Detener" : "Sondeo";
+    public string PollText => IsPolling ? Loc.T("Detener") : Loc.T("Sondeo");
     public bool IsBitArea => ReadFunction.Value is FunctionCode.ReadCoils or FunctionCode.ReadDiscreteInputs;
     public string AreaPrefix => ReadFunction.Value switch
     {
@@ -148,6 +151,7 @@ public partial class ReadBlockViewModel : ObservableObject
             if (oldByAddr.TryGetValue(start + i, out var old)) CopyConfig(old, row);
             row.ConfigChanged += _ => Reformat();
             row.PanelChanged += r => _owner.OnPanelChanged(r);
+            row.AlarmChanged += r => _owner.OnAlarmChanged(r);
             Rows.Add(row);
         }
     }
@@ -283,4 +287,76 @@ public partial class ReadBlockViewModel : ObservableObject
     }
 
     public FunctionCode Function => ReadFunction.Value;
+
+    /// <summary>Crea las filas del rango actual (sin leer) para poder configurarlas o mostrar etiquetas.</summary>
+    public void PrepareRows()
+    {
+        int start = StartAddress - Offset;
+        if (start < 0 || start > 65535) return;
+        EnsureRows(start, Math.Clamp(Quantity, 1, Math.Min(2000, 65536 - start)));
+    }
+
+    public BlockProfile ToProfile() => new()
+    {
+        Name = Name,
+        Function = (int)ReadFunction.Value,
+        Start = StartAddress,
+        Quantity = Quantity,
+        OneBased = OneBased,
+        PollIntervalMs = PollIntervalMs,
+        Format = Format.Value.ToString(),
+        WordOrder = WordOrder.Value.ToString(),
+        Rows = Rows.Where(r => r.Label.Length > 0 || r.Unit.Length > 0 || r.RowFormat != null || r.HasScaling || r.InTrend || r.InPanel || r.AlarmLow != null || r.AlarmHigh != null)
+            .Select(r => new RowProfile
+            {
+                Address = r.Address,
+                Label = r.Label.Length > 0 ? r.Label : null,
+                Unit = r.Unit.Length > 0 ? r.Unit : null,
+                Format = r.RowFormat?.Value.ToString(),
+                Scale = r.Scale, Offset = r.Offset, Decimals = r.Decimals,
+                Trend = r.InTrend, Panel = r.InPanel,
+                GaugeMin = r.GaugeMin, GaugeMax = r.GaugeMax, AlarmLow = r.AlarmLow, AlarmHigh = r.AlarmHigh,
+            }).ToList(),
+    };
+
+    public void ApplyProfile(BlockProfile p)
+    {
+        Name = p.Name;
+        ReadFunction = Options.ReadFunctions.FirstOrDefault(o => (int)o.Value == p.Function) ?? Options.ReadFunctions[2];
+        OneBased = p.OneBased;
+        StartAddress = p.Start;
+        Quantity = p.Quantity;
+        PollIntervalMs = p.PollIntervalMs;
+        if (Enum.TryParse<DataFormat>(p.Format, out var f)) Format = Options.Formats.First(o => o.Value == f);
+        if (Enum.TryParse<WordOrder>(p.WordOrder, out var w)) WordOrder = Options.WordOrders.First(o => o.Value == w);
+        // Filas: si el perfil define filas fuera del rango, se amplía
+        if (p.Rows.Count > 0)
+        {
+            int minA = p.Rows.Min(r => r.Address), maxA = p.Rows.Max(r => r.Address);
+            int start = StartAddress - Offset;
+            if (minA < start || maxA >= start + Quantity)
+            {
+                StartAddress = Math.Min(minA, start) + Offset;
+                Quantity = Math.Max(maxA, start + Quantity - 1) - (StartAddress - Offset) + 1;
+            }
+        }
+        PrepareRows();
+        foreach (var rp in p.Rows)
+        {
+            var r = Rows.FirstOrDefault(x => x.Address == rp.Address);
+            if (r == null) continue;
+            r.Label = rp.Label ?? "";
+            r.Unit = rp.Unit ?? "";
+            r.RowFormat = rp.Format != null && Enum.TryParse<DataFormat>(rp.Format, out var rf) ? Options.Formats.First(o => o.Value == rf) : null;
+            r.Scale = rp.Scale == 0 ? 1 : rp.Scale;
+            r.Offset = rp.Offset;
+            r.Decimals = rp.Decimals;
+            if (rp.GaugeMin is double gmin) r.GaugeMin = gmin;
+            if (rp.GaugeMax is double gmax) r.GaugeMax = gmax;
+            r.AlarmLow = rp.AlarmLow;
+            r.AlarmHigh = rp.AlarmHigh;
+            r.InTrend = rp.Trend;
+            r.InPanel = rp.Panel;
+        }
+    }
 }

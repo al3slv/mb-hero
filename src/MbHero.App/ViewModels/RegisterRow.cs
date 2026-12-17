@@ -76,6 +76,7 @@ public partial class RegisterRow : ObservableObject
     /// <summary>Cambió formato/escala: hay que recalcular.</summary>
     public event Action<RegisterRow>? ConfigChanged;
     public event Action<RegisterRow>? PanelChanged;
+    public event Action<RegisterRow>? AlarmChanged;
     internal bool Suppress;
 
     partial void OnValueChanged(string value) { if (!Suppress) ValueEdited?.Invoke(this, value); }
@@ -85,6 +86,7 @@ public partial class RegisterRow : ObservableObject
     partial void OnOffsetChanged(double value) => ConfigChanged?.Invoke(this);
     partial void OnDecimalsChanged(int value) => ConfigChanged?.Invoke(this);
     partial void OnInPanelChanged(bool value) => PanelChanged?.Invoke(this);
+    partial void OnInAlarmChanged(bool value) => AlarmChanged?.Invoke(this);
     partial void OnGaugeMinChanged(double value) => UpdateGauge();
     partial void OnGaugeMaxChanged(double value) => UpdateGauge();
     partial void OnAlarmLowChanged(double? value) => UpdateGauge();

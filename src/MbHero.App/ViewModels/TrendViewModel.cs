@@ -7,6 +7,8 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Microsoft.Win32;
 
+using MbHero.App.Localization;
+
 namespace MbHero.App.ViewModels;
 
 public readonly record struct TrendPoint(DateTime T, double V);
@@ -41,8 +43,8 @@ public partial class TrendViewModel : ObservableObject
     public ObservableCollection<TrendSeries> Series { get; } = new();
     public IReadOnlyList<Option<double>> Windows { get; } = new[]
     {
-        new Option<double>("10 s", 10), new Option<double>("1 min", 60), new Option<double>("5 min", 300),
-        new Option<double>("15 min", 900), new Option<double>("1 h", 3600), new Option<double>("Todo", 0),
+        new Option<double>(Loc.T("10 s"), 10), new Option<double>(Loc.T("1 min"), 60), new Option<double>(Loc.T("5 min"), 300),
+        new Option<double>(Loc.T("15 min"), 900), new Option<double>(Loc.T("1 h"), 3600), new Option<double>(Loc.T("Todo"), 0),
     };
 
     [ObservableProperty] private bool _paused;

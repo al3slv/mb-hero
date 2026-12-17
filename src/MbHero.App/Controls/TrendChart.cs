@@ -126,7 +126,10 @@ public sealed class TrendChart : FrameworkElement
 
     protected override void OnRender(DrawingContext dc)
     {
-        dc.DrawRectangle(Brushes.White, null, new Rect(0, 0, ActualWidth, ActualHeight));
+        var bg = TryFindResource("ChartBg") as Brush ?? Brushes.White;
+        var textBrush = TryFindResource("ChartText") as Brush ?? Brushes.DimGray;
+        var gridPen = TryFindResource("ChartGrid") is Brush gb ? new Pen(gb, 1) : GridPen;
+        dc.DrawRectangle(bg, null, new Rect(0, 0, ActualWidth, ActualHeight));
         var s = Source;
         if (s == null || ActualWidth < 120 || ActualHeight < 80) return;
         _lastVersion = s.Version;
@@ -166,8 +169,8 @@ public sealed class TrendChart : FrameworkElement
         for (double v = Math.Ceiling(ymin / step) * step; v <= ymax; v += step)
         {
             double y = Y(v);
-            dc.DrawLine(GridPen, new Point(plot.Left, y), new Point(plot.Right, y));
-            var ft = Text(FormatNum(v), 11, Brushes.DimGray, dpi);
+            dc.DrawLine(gridPen, new Point(plot.Left, y), new Point(plot.Right, y));
+            var ft = Text(FormatNum(v), 11, textBrush, dpi);
             dc.DrawText(ft, new Point(plot.Left - ft.Width - 4, y - ft.Height / 2));
         }
         // Grilla X
@@ -176,8 +179,8 @@ public sealed class TrendChart : FrameworkElement
         for (var t = t0; t <= end; t = t.AddSeconds(xstep))
         {
             double x = X(t);
-            dc.DrawLine(GridPen, new Point(x, plot.Top), new Point(x, plot.Bottom));
-            var ft = Text(t.ToString(xstep < 1 ? "HH:mm:ss.f" : "HH:mm:ss"), 11, Brushes.DimGray, dpi);
+            dc.DrawLine(gridPen, new Point(x, plot.Top), new Point(x, plot.Bottom));
+            var ft = Text(t.ToString(xstep < 1 ? "HH:mm:ss.f" : "HH:mm:ss"), 11, textBrush, dpi);
             dc.DrawText(ft, new Point(x - ft.Width / 2, plot.Bottom + 4));
         }
         dc.DrawRectangle(null, AxisPen, plot);
@@ -209,7 +212,7 @@ public sealed class TrendChart : FrameworkElement
         {
             dc.DrawLine(CursorPen, new Point(h.X, plot.Top), new Point(h.X, plot.Bottom));
             var t = start.AddSeconds((h.X - plot.Left) / plot.Width * win);
-            var lines = new List<(string, Brush)> { (t.ToString("HH:mm:ss.fff"), Brushes.Black) };
+            var lines = new List<(string, Brush)> { (t.ToString("HH:mm:ss.fff"), textBrush) };
             foreach (var se in s.Series)
             {
                 var near = Nearest(se.Points, t);
@@ -219,19 +222,19 @@ public sealed class TrendChart : FrameworkElement
             var texts = lines.Select(l => Text(l.Item1, 12, l.Item2, dpi)).ToList();
             double bw = texts.Max(x => x.Width) + 12, bh = texts.Sum(x => x.Height) + 8;
             if (bx + bw > plot.Right) bx = h.X - bw - 10;
-            dc.DrawRoundedRectangle(new SolidColorBrush(Color.FromArgb(235, 255, 255, 255)), AxisPen, new Rect(bx, by, bw, bh), 3, 3);
+            dc.DrawRoundedRectangle(bg, AxisPen, new Rect(bx, by, bw, bh), 3, 3);
             double yy = by + 4;
             foreach (var ft in texts) { dc.DrawText(ft, new Point(bx + 6, yy)); yy += ft.Height; }
         }
 
         if (s.Series.Count == 0)
         {
-            var ft = Text("Marque la casilla \"Tendencia\" en las filas de una lectura (pestaña Maestro) y active el sondeo.", 13, Brushes.Gray, dpi);
+            var ft = Text(Localization.Loc.T("Marque la casilla \"Tendencia\" en las filas de una lectura (pestaña Maestro) y active el sondeo."), 13, Brushes.Gray, dpi);
             dc.DrawText(ft, new Point(plot.Left + (plot.Width - ft.Width) / 2, plot.Top + plot.Height / 2 - 10));
         }
         if (_viewEnd != null || s.Paused)
         {
-            var ft = Text(s.Paused ? "EN PAUSA (doble clic: tiempo real)" : "Vista desplazada (doble clic: tiempo real)", 11, Brushes.DarkOrange, dpi);
+            var ft = Text(Localization.Loc.T(s.Paused ? "EN PAUSA (doble clic: tiempo real)" : "Vista desplazada (doble clic: tiempo real)"), 11, Brushes.DarkOrange, dpi);
             dc.DrawText(ft, new Point(plot.Right - ft.Width - 6, plot.Top + 4));
         }
     }

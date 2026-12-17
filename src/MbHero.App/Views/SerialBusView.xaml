@@ -64,10 +64,10 @@
                               FontFamily="{StaticResource Mono}" FontSize="12" MouseDoubleClick="Grid_MouseDoubleClick">
                         <DataGrid.RowStyle>
                             <Style TargetType="DataGridRow">
-                                <Setter Property="Foreground" Value="#1F4E9C"/>
+                                <Setter Property="Foreground" Value="{DynamicResource TxFg}"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding IsResponse}" Value="True">
-                                        <Setter Property="Foreground" Value="#1B5E20"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource RxFg}"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding CrcOk}" Value="False">
                                         <Setter Property="Background" Value="#FFEBEE"/>

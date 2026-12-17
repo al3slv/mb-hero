@@ -90,7 +90,7 @@ El núcleo separa la PDU Modbus del transporte (`IModbusTransport`, `SlaveProces
 
 ## Compilar
 
-Requiere .NET 8 SDK en Windows:
+Requiere .NET 10 SDK en Windows:
 
 ```
 dotnet test tests/MbHero.Core.Tests
