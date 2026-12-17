@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using MbHero.Core.Diagnostics;
 using MbHero.Core.Protocol;
+using MbHero.Core.Serial;
 using MbHero.Core.Slave;
 using DataFormat = MbHero.Core.Protocol.DataFormat;
 
@@ -18,6 +19,7 @@ public partial class SlaveViewModel : ObservableObject
     private readonly DataStore _store = new();
     private readonly SlaveProcessor _processor;
     private TcpSlaveServer? _server;
+    private RtuSlaveServer? _rtu;
     private readonly DispatcherTimer _simTimer;
     private bool _refreshPending;
     private int _simTick;
@@ -36,7 +38,12 @@ public partial class SlaveViewModel : ObservableObject
     }
 
     public StatsViewModel Stats { get; } = new();
-    public CommStatistics? Statistics => _server?.Statistics;
+    public CommStatistics? Statistics => _server?.Statistics ?? _rtu?.Statistics;
+    public SerialSettingsViewModel Serial { get; } = new();
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSerial)), NotifyPropertyChangedFor(nameof(IsNetwork))]
+    private Option<ConnectionKind> _kind = SerialOptions.SlaveKinds[0];
+    public bool IsSerial => Kind.Value == ConnectionKind.Rtu;
+    public bool IsNetwork => !IsSerial;
     public ObservableCollection<RegisterRow> Rows { get; } = new();
     public ObservableCollection<string> Clients { get; } = new();
 
@@ -99,8 +106,9 @@ public partial class SlaveViewModel : ObservableObject
     {
         if (IsRunning)
         {
-            await _server!.StopAsync();
-            _server = null;
+            if (_server != null) await _server.StopAsync();
+            if (_rtu != null) await _rtu.StopAsync();
+            _server = null; _rtu = null;
             IsRunning = false;
             Clients.Clear();
             SetStatus("Detenido.");
@@ -108,12 +116,30 @@ public partial class SlaveViewModel : ObservableObject
         }
         try
         {
+            var ids = ParseUnitIds(UnitIds).ToList();
+            var idsText = ids.Count == 0 ? "todos" : string.Join(",", ids.OrderBy(x => x));
+            if (IsSerial)
+            {
+                var st = Serial.ToSettings();
+                var rtu = new RtuSlaveServer(new SerialChannel(st), _processor, _monitor)
+                {
+                    DiscardEcho = st.Echo != EchoMode.Off,
+                    EndOfFrameSilenceMs = Serial.SilenceMs,
+                };
+                foreach (var id in ids) rtu.UnitIds.Add(id);
+                await rtu.StartAsync();
+                _rtu = rtu;
+                IsRunning = true;
+                OnPropertyChanged(nameof(Statistics));
+                SetStatus($"Esclavo RTU en {st.Describe()}, dirección: {idsText}.");
+                return;
+            }
             var server = new TcpSlaveServer(_processor, _monitor)
             {
                 BindAddress = IPAddress.Parse(BindAddress.Trim()),
                 Port = Port,
             };
-            foreach (var id in ParseUnitIds(UnitIds)) server.UnitIds.Add(id);
+            foreach (var id in ids) server.UnitIds.Add(id);
             server.ClientsChanged += () => Application.Current?.Dispatcher.BeginInvoke(() =>
             {
                 Clients.Clear();
@@ -123,8 +149,7 @@ public partial class SlaveViewModel : ObservableObject
             _server = server;
             IsRunning = true;
             OnPropertyChanged(nameof(Statistics));
-            var ids = server.UnitIds.Count == 0 ? "todos" : string.Join(",", server.UnitIds.OrderBy(x => x));
-            SetStatus($"Escuchando en {BindAddress}:{server.LocalPort}, Unit ID: {ids}. Recuerde permitir el puerto en el Firewall de Windows si el maestro es externo.");
+            SetStatus($"Escuchando en {BindAddress}:{server.LocalPort}, Unit ID: {idsText}. Recuerde permitir el puerto en el Firewall de Windows si el maestro es externo.");
         }
         catch (Exception ex) { SetStatus(ex.Message, true); }
     }

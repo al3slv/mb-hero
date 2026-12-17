@@ -14,10 +14,12 @@ public sealed partial class MainViewModel : ObservableObject
         Traffic = new TrafficViewModel(monitor);
         Master = new MasterViewModel(monitor);
         Slave = new SlaveViewModel(monitor);
-        Tools = new ToolsViewModel(monitor);
+        Tools = new ToolsViewModel(monitor, Master);
+        SerialBus = new SerialBusViewModel(Master, () => SelectedTab = 0);
         Scanner = new ScannerViewModel(Master, () => SelectedTab = 0);
 
-        Traffic.AnalyzeRequested += hex => { Tools.LoadFrame(hex); SelectedTab = 4; };
+        Traffic.AnalyzeRequested += hex => { Tools.LoadFrame(hex); SelectedTab = 5; };
+        SerialBus.AnalyzeRequested += hex => { Tools.LoadFrame(hex); SelectedTab = 5; };
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         timer.Tick += (_, _) =>
@@ -34,4 +36,5 @@ public sealed partial class MainViewModel : ObservableObject
     public SlaveViewModel Slave { get; }
     public ToolsViewModel Tools { get; }
     public ScannerViewModel Scanner { get; }
+    public SerialBusViewModel SerialBus { get; }
 }

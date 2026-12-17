@@ -13,7 +13,9 @@ public partial class ToolsViewModel : ObservableObject
     private readonly TrafficMonitor _monitor;
     private CancellationTokenSource? _scanCts;
 
-    public ToolsViewModel(TrafficMonitor monitor) => _monitor = monitor;
+    private readonly MasterViewModel _masterVm;
+
+    public ToolsViewModel(TrafficMonitor monitor, MasterViewModel masterVm) { _monitor = monitor; _masterVm = masterVm; }
 
     // Analizador
     public IReadOnlyList<Option<FrameType>> FrameTypes { get; } = new[]
@@ -119,10 +121,13 @@ public partial class ToolsViewModel : ObservableObject
     private async Task ScanAsync()
     {
         if (IsScanning) { _scanCts?.Cancel(); return; }
+        var transport = _masterVm.Transport;
+        if (transport == null || !_masterVm.IsConnected) { ScanStatus = "Conecte primero en la pestaña Maestro (TCP, RTU o RTU sobre TCP)."; return; }
         ScanResults.Clear();
         IsScanning = true;
         _scanCts = new CancellationTokenSource();
-        var transport = new TcpTransport(NetHost.Trim(), NetPort, _monitor) { TimeoutMs = ScanTimeoutMs };
+        var oldTimeout = transport.TimeoutMs;
+        transport.TimeoutMs = ScanTimeoutMs;
         int found = 0;
         try
         {
@@ -130,17 +135,17 @@ public partial class ToolsViewModel : ObservableObject
             {
                 ScanResults.Add(r);
                 if (r.Outcome is ScanOutcome.Responded or ScanOutcome.Exception) found++;
-                ScanStatus = $"Unit ID {r.UnitId}... encontrados: {found}";
+                ScanStatus = $"Dirección {r.UnitId}... encontrados: {found}";
             });
             await NetworkTools.ScanUnitIdsAsync(transport, (byte)Math.Clamp(ScanFrom, 0, 255), (byte)Math.Clamp(ScanTo, 0, 255),
                 (ushort)Math.Clamp(ScanAddress, 0, 65535), progress, _scanCts.Token);
-            ScanStatus = $"Escaneo terminado: {found} Unit ID responden.";
+            ScanStatus = $"Escaneo terminado: {found} dirección(es) responden.";
         }
         catch (OperationCanceledException) { ScanStatus = "Escaneo cancelado."; }
         catch (Exception ex) { ScanStatus = ex.Message; }
         finally
         {
-            await transport.DisposeAsync();
+            transport.TimeoutMs = oldTimeout;
             IsScanning = false;
         }
     }

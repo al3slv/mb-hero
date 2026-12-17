@@ -28,32 +28,40 @@
         </Border>
 
         <!-- Conexión -->
-        <GroupBox DockPanel.Dock="Top" Header="Conexión Modbus TCP">
-            <WrapPanel>
-                <Ellipse Width="14" Height="14" Margin="4,0,8,0" VerticalAlignment="Center">
-                    <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                            <Setter Property="Fill" Value="#BDBDBD"/>
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding IsConnected}" Value="True">
-                                    <Setter Property="Fill" Value="{StaticResource OkBrush}"/>
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Ellipse.Style>
-                </Ellipse>
-                <Label Content="IP / Host:"/>
-                <TextBox Width="140" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
-                <Label Content="Puerto:"/>
-                <TextBox Width="60" Text="{Binding Port}" IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}" ToolTip="Puerto estándar Modbus TCP: 502"/>
-                <Label Content="Unit ID:"/>
-                <TextBox Width="45" Text="{Binding UnitId}" ToolTip="Identificador del esclavo (1-247). Equipos TCP nativos suelen aceptar 1 o 255; en gateways es la dirección del esclavo RTU."/>
-                <Label Content="Timeout (ms):"/>
-                <TextBox Width="60" Text="{Binding TimeoutMs}"/>
-                <Label Content="Reintentos:"/>
-                <TextBox Width="35" Text="{Binding Retries}" ToolTip="Reintentos ante timeout"/>
-                <Button Content="{Binding ConnectText}" Command="{Binding ToggleConnectCommand}" Style="{StaticResource PrimaryButton}" Margin="10,2,2,2"/>
-            </WrapPanel>
+        <GroupBox DockPanel.Dock="Top" Header="Conexión">
+            <StackPanel>
+                <WrapPanel>
+                    <Ellipse Width="14" Height="14" Margin="4,0,8,0" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="#BDBDBD"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                        <Setter Property="Fill" Value="{StaticResource OkBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <ComboBox Width="270" ItemsSource="{x:Static vm:SerialOptions.MasterKinds}" SelectedItem="{Binding Kind}"
+                              IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                    <StackPanel Orientation="Horizontal" Visibility="{Binding IsNetwork, Converter={StaticResource BoolToVis}}">
+                        <Label Content="IP / Host:"/>
+                        <TextBox Width="130" Text="{Binding Host, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}"/>
+                        <Label Content="Puerto:"/>
+                        <TextBox Width="55" Text="{Binding Port}" IsEnabled="{Binding IsConnected, Converter={StaticResource InverseBool}}" ToolTip="Modbus TCP: 502. Conversores serie-Ethernet: suele ser 4001, 8899, 502..."/>
+                    </StackPanel>
+                    <Label Content="Unit ID / Esclavo:"/>
+                    <TextBox Width="45" Text="{Binding UnitId}" ToolTip="Dirección del esclavo (1-247; 0 = broadcast en RTU). En TCP nativo suele ser 1 o 255; en gateways es la dirección RTU."/>
+                    <Label Content="Timeout (ms):"/>
+                    <TextBox Width="55" Text="{Binding TimeoutMs}"/>
+                    <Label Content="Reintentos:"/>
+                    <TextBox Width="35" Text="{Binding Retries}" ToolTip="Reintentos ante timeout"/>
+                    <Button Content="{Binding ConnectText}" Command="{Binding ToggleConnectCommand}" Style="{StaticResource PrimaryButton}" Margin="10,2,2,2"/>
+                </WrapPanel>
+                <v:SerialSettingsView DataContext="{Binding Serial}" Visibility="{Binding DataContext.IsSerial, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
+                                      IsEnabled="{Binding DataContext.IsConnected, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource InverseBool}}"/>
+            </StackPanel>
         </GroupBox>
 
         <Grid>

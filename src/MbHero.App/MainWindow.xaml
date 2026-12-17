@@ -5,14 +5,17 @@
         Title="{Binding Title}" Height="760" Width="1200" MinHeight="560" MinWidth="900"
         WindowStartupLocation="CenterScreen" FontSize="13">
     <TabControl Margin="4" SelectedIndex="{Binding SelectedTab}">
-        <TabItem Header="  Maestro TCP  ">
+        <TabItem Header="  Maestro  ">
             <v:MasterView DataContext="{Binding Master}"/>
         </TabItem>
-        <TabItem Header="  Esclavo TCP  ">
+        <TabItem Header="  Esclavo  ">
             <v:SlaveView DataContext="{Binding Slave}"/>
         </TabItem>
         <TabItem Header="  Escáner de mapa  ">
             <v:ScannerView DataContext="{Binding Scanner}"/>
+        </TabItem>
+        <TabItem Header="  Bus serie RS-485  ">
+            <v:SerialBusView DataContext="{Binding SerialBus}"/>
         </TabItem>
         <TabItem>
             <TabItem.Header>

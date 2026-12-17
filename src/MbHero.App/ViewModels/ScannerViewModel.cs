@@ -179,11 +179,11 @@ public partial class ScannerViewModel : ObservableObject
         var dlg = new SaveFileDialog
         {
             Filter = "CSV (*.csv)|*.csv",
-            FileName = $"mbhero_mapa_{_masterVm.Host}_uid{_masterVm.UnitId}_{DateTime.Now:yyyyMMdd_HHmmss}.csv".Replace(':', '_'),
+            FileName = $"mbhero_mapa_{_masterVm.ConnectionLabel.Replace(' ', '_')}_uid{_masterVm.UnitId}_{DateTime.Now:yyyyMMdd_HHmmss}.csv".Replace(':', '_'),
         };
         if (dlg.ShowDialog() != true) return;
         var sb = new StringBuilder();
-        sb.Append($"MB-Hero - Mapa Modbus;{_masterVm.Host}:{_masterVm.Port};Unit ID {_masterVm.UnitId};{DateTime.Now:yyyy-MM-dd HH:mm:ss};Base {(OneBased ? 1 : 0)}\r\n\r\n");
+        sb.Append($"MB-Hero - Mapa Modbus;{_masterVm.ConnectionLabel};Unit ID {_masterVm.UnitId};{DateTime.Now:yyyy-MM-dd HH:mm:ss};Base {(OneBased ? 1 : 0)}\r\n\r\n");
         sb.Append("RANGOS\r\nÁrea;Desde;Hasta;Cantidad;Estado;Detalle\r\n");
         foreach (var r in _results.Select(x => new MapRangeRow(x, Offset)))
             sb.Append($"{r.Area};{r.From};{r.To};{r.Count};{r.StatusText};\"{r.Detail.Replace("\"", "\"\"")}\"\r\n");

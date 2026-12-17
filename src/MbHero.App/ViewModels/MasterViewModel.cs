@@ -5,6 +5,7 @@ using CommunityToolkit.Mvvm.Input;
 using MbHero.Core.Diagnostics;
 using MbHero.Core.Master;
 using MbHero.Core.Protocol;
+using MbHero.Core.Serial;
 using MbHero.Core.Transport;
 
 namespace MbHero.App.ViewModels;
@@ -14,7 +15,7 @@ public partial class MasterViewModel : ObservableObject
 {
     private readonly TrafficMonitor _monitor;
     private readonly CommStatistics _stats = new();
-    private TcpTransport? _transport;
+    private IModbusTransport? _transport;
     private ModbusMaster? _master;
     private CancellationTokenSource? _pollCts;
     private bool _busy;
@@ -26,7 +27,24 @@ public partial class MasterViewModel : ObservableObject
         _writeFunction = Options.WriteFunctions[1];
         _format = Options.Formats[0];
         _wordOrder = Options.WordOrders[0];
+        _kind = SerialOptions.MasterKinds[0];
     }
+
+    public SerialSettingsViewModel Serial { get; } = new();
+
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsSerial)), NotifyPropertyChangedFor(nameof(IsNetwork))]
+    private Option<ConnectionKind> _kind;
+    public bool IsSerial => Kind.Value == ConnectionKind.Rtu;
+    public bool IsNetwork => !IsSerial;
+    public IModbusTransport? Transport => _transport;
+    public string ConnectionLabel => IsSerial ? Serial.ToSettings().Describe() : $"{Host}:{Port}";
+
+    partial void OnKindChanged(Option<ConnectionKind> value)
+    {
+        if (value.Value == ConnectionKind.RtuOverTcp && Port == 502) Port = 4001;
+        if (value.Value == ConnectionKind.Tcp && Port == 4001) Port = 502;
+    }
+
 
     public StatsViewModel Stats { get; } = new();
     public CommStatistics Statistics => _stats;
@@ -77,17 +95,40 @@ public partial class MasterViewModel : ObservableObject
         if (IsConnected) { await DisconnectAsync(); return; }
         try
         {
-            _transport = new TcpTransport(Host.Trim(), Port, _monitor) { TimeoutMs = TimeoutMs };
-            SetStatus($"Conectando a {Host}:{Port}...");
+            _transport = CreateTransport();
+            SetStatus($"Conectando a {ConnectionLabel}...");
             await _transport.ConnectAsync();
             _master = new ModbusMaster(_transport, _stats) { Retries = Retries };
             IsConnected = true;
-            SetStatus($"Conectado a {Host}:{Port}.");
+            SetStatus($"Conectado a {ConnectionLabel}." + (IsSerial ? " Presione Leer: el puerto COM no confirma que haya equipos hasta la primera respuesta." : ""));
         }
         catch (Exception ex)
         {
             _transport = null;
             SetStatus(ex.Message, true);
+        }
+    }
+
+    private IModbusTransport CreateTransport()
+    {
+        switch (Kind.Value)
+        {
+            case ConnectionKind.Rtu:
+            {
+                var st = Serial.ToSettings();
+                return new RtuTransport(new SerialChannel(st), _monitor)
+                {
+                    TimeoutMs = TimeoutMs, Echo = st.Echo,
+                    InterFrameMs = Serial.InterFrameMs, EndOfFrameSilenceMs = Serial.SilenceMs,
+                };
+            }
+            case ConnectionKind.RtuOverTcp:
+                return new RtuTransport(new TcpByteChannel(Host.Trim(), Port), _monitor)
+                {
+                    TimeoutMs = TimeoutMs, Echo = EchoMode.Off, EndOfFrameSilenceMs = Serial.SilenceMs,
+                };
+            default:
+                return new TcpTransport(Host.Trim(), Port, _monitor) { TimeoutMs = TimeoutMs };
         }
     }
 

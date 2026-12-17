@@ -46,7 +46,7 @@
         </GroupBox>
 
         <!-- Red + escaneo -->
-        <GroupBox Grid.Column="1" Grid.RowSpan="2" Header="Diagnóstico de red Modbus TCP">
+        <GroupBox Grid.Column="1" Grid.RowSpan="2" Header="Diagnóstico de red y direcciones">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top">
                     <WrapPanel>
@@ -58,9 +58,9 @@
                     </WrapPanel>
                     <TextBox Text="{Binding NetResult}" IsReadOnly="True" TextWrapping="Wrap" MinHeight="70" Background="#FAFAFA"/>
                     <Separator Margin="0,8"/>
-                    <TextBlock FontWeight="SemiBold" Text="Escaneo de Unit ID" Margin="4,0"/>
+                    <TextBlock FontWeight="SemiBold" Text="Escaneo de Unit ID / direcciones de esclavo" Margin="4,0"/>
                     <TextBlock Foreground="Gray" TextWrapping="Wrap" Margin="4,0,4,4"
-                               Text="Envía FC03 (1 registro) a cada Unit ID. Una excepción Modbus también indica que el equipo existe. Útil detrás de gateways TCP/RTU."/>
+                               Text="Usa la conexión de la pestaña Maestro (TCP, RTU o RTU sobre TCP). Envía FC03 (1 registro) a cada dirección; una excepción Modbus también indica que el equipo existe."/>
                     <WrapPanel>
                         <Label Content="Desde:"/><TextBox Width="40" Text="{Binding ScanFrom}"/>
                         <Label Content="Hasta:"/><TextBox Width="40" Text="{Binding ScanTo}"/>

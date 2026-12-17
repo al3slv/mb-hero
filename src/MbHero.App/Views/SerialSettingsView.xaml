@@ -1,0 +1,37 @@
+<UserControl x:Class="MbHero.App.Views.SerialSettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:MbHero.App.ViewModels">
+    <!-- DataContext: SerialSettingsViewModel -->
+    <StackPanel>
+        <WrapPanel>
+            <Label Content="Puerto:"/>
+            <ComboBox Width="260" ItemsSource="{Binding Ports}" SelectedItem="{Binding SelectedPort}" DisplayMemberPath="Display"
+                      ToolTip="Puertos COM detectados, con el chip del conversor USB"/>
+            <Button Content="↻" MinWidth="0" Padding="6,2" Command="{Binding RefreshPortsCommand}" ToolTip="Actualizar lista de puertos"/>
+            <Label Content="Baudios:"/>
+            <ComboBox Width="80" IsEditable="True" ItemsSource="{x:Static vm:SerialOptions.BaudRates}" Text="{Binding BaudRate}"/>
+            <Label Content="Datos:"/>
+            <ComboBox Width="45" ItemsSource="{x:Static vm:SerialOptions.DataBits}" SelectedItem="{Binding DataBits}"/>
+            <Label Content="Paridad:"/>
+            <ComboBox Width="105" ItemsSource="{x:Static vm:SerialOptions.Parities}" SelectedItem="{Binding Parity}"/>
+            <Label Content="Stop:"/>
+            <ComboBox Width="45" ItemsSource="{x:Static vm:SerialOptions.StopBits}" SelectedItem="{Binding StopBits}"/>
+        </WrapPanel>
+        <WrapPanel>
+            <Label Content="Dirección RS-485:"/>
+            <ComboBox Width="170" ItemsSource="{x:Static vm:SerialOptions.RtsModes}" SelectedItem="{Binding Rts}"
+                      ToolTip="Solo para conversores RS-485 sin conmutación automática que usan la señal RTS para habilitar el transmisor."/>
+            <Label Content="Eco local:"/>
+            <ComboBox Width="140" ItemsSource="{x:Static vm:SerialOptions.EchoModes}" SelectedItem="{Binding Echo}"
+                      ToolTip="Conversores half-duplex (2 hilos) suelen devolver lo transmitido. Auto lo detecta y lo descarta."/>
+            <CheckBox Content="DTR" IsChecked="{Binding DtrEnable}" ToolTip="Algunos conversores se alimentan de la señal DTR."/>
+            <Label Content="3.5T (ms):"/>
+            <TextBox Width="45" Text="{Binding InterFrameMs}" ToolTip="Silencio mínimo antes de transmitir. 0 = automático según baudios."/>
+            <Label Content="Fin trama (ms):"/>
+            <TextBox Width="45" Text="{Binding SilenceMs}" ToolTip="Silencio que indica fin de trama al recibir. 0 = automático (mín. 20 ms por la latencia de los conversores USB)."/>
+        </WrapPanel>
+        <TextBlock Margin="4,2" Foreground="Gray" FontSize="11" Text="{Binding TimingInfo}"/>
+        <TextBlock Margin="4,0,4,2" Foreground="{StaticResource WarnBrush}" FontSize="11" TextWrapping="Wrap" Text="{Binding PortHint}"/>
+    </StackPanel>
+</UserControl>

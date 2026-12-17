@@ -1,0 +1,91 @@
+<UserControl x:Class="MbHero.App.Views.SerialBusView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:v="clr-namespace:MbHero.App.Views">
+    <DockPanel>
+        <GroupBox DockPanel.Dock="Top" Header="Puerto serie (para sniffer y autodetección)">
+            <v:SerialSettingsView DataContext="{Binding Serial}"/>
+        </GroupBox>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="340"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <GroupBox Header="Autodetectar baudios y paridad">
+                <DockPanel>
+                    <StackPanel DockPanel.Dock="Top">
+                        <TextBlock TextWrapping="Wrap" Foreground="Gray" Margin="4"
+                                   Text="Prueba 1200 a 115200 baudios con las paridades elegidas, enviando FC03 al esclavo. También detecta si el conversor tiene eco local."/>
+                        <WrapPanel>
+                            <Label Content="Esclavo:"/><TextBox Width="40" Text="{Binding DetectUnitId}"/>
+                            <Label Content="Registro:"/><TextBox Width="55" Text="{Binding DetectAddress}"/>
+                            <Label Content="Timeout:"/><TextBox Width="45" Text="{Binding DetectTimeoutMs}"/>
+                        </WrapPanel>
+                        <WrapPanel>
+                            <CheckBox Content="Sin paridad" IsChecked="{Binding TryNone}"/>
+                            <CheckBox Content="Par" IsChecked="{Binding TryEven}"/>
+                            <CheckBox Content="Impar" IsChecked="{Binding TryOdd}"/>
+                            <CheckBox Content="Probar 2 bits de stop" IsChecked="{Binding TryTwoStop}"/>
+                            <CheckBox Content="Detener al encontrar" IsChecked="{Binding StopAtFirst}"/>
+                        </WrapPanel>
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="{Binding DetectText}" Command="{Binding DetectCommand}" Style="{StaticResource PrimaryButton}"/>
+                            <Button Content="Aplicar al Maestro" Command="{Binding ApplyToMasterCommand}"/>
+                        </StackPanel>
+                        <ProgressBar Height="10" Margin="4" Value="{Binding DetectProgress}"/>
+                        <TextBlock Text="{Binding DetectStatus}" TextWrapping="Wrap" Margin="4"/>
+                    </StackPanel>
+                    <DataGrid ItemsSource="{Binding DetectResults}" SelectedItem="{Binding SelectedDetect}" IsReadOnly="True">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Configuración" Binding="{Binding Settings}" Width="100"/>
+                            <DataGridCheckBoxColumn Header="Eco" Binding="{Binding Echo}" Width="40"/>
+                            <DataGridTextColumn Header="Detalle" Binding="{Binding Detail}" Width="*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </GroupBox>
+
+            <GroupBox Grid.Column="1" Header="Sniffer: monitor pasivo del bus RS-485">
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Top">
+                        <Button Content="{Binding SniffText}" Command="{Binding ToggleSniffCommand}" Style="{StaticResource PrimaryButton}" MinWidth="110"/>
+                        <Button Content="Analizar trama" Command="{Binding AnalyzeSelectedCommand}"/>
+                        <Button Content="Limpiar" Command="{Binding ClearSniffCommand}"/>
+                        <Button Content="Exportar CSV" Command="{Binding ExportSniffCommand}"/>
+                        <CheckBox Content="Auto-desplazar" IsChecked="{Binding AutoScroll}"/>
+                        <TextBlock VerticalAlignment="Center" Margin="10,0">
+                            <Run Text="Tramas OK:"/> <Run Text="{Binding FramesOk, Mode=OneWay}" Foreground="{StaticResource OkBrush}" FontWeight="Bold"/>
+                            <Run Text="  Con error:"/> <Run Text="{Binding FramesBad, Mode=OneWay}" Foreground="{StaticResource ErrBrush}" FontWeight="Bold"/>
+                        </TextBlock>
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding SniffStatus}" TextWrapping="Wrap" Margin="4"/>
+                    <DataGrid x:Name="Grid" ItemsSource="{Binding Rows}" SelectedItem="{Binding Selected}" IsReadOnly="True"
+                              FontFamily="{StaticResource Mono}" FontSize="12" MouseDoubleClick="Grid_MouseDoubleClick">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <Setter Property="Foreground" Value="#1F4E9C"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsResponse}" Value="True">
+                                        <Setter Property="Foreground" Value="#1B5E20"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding CrcOk}" Value="False">
+                                        <Setter Property="Background" Value="#FFEBEE"/>
+                                        <Setter Property="Foreground" Value="#B71C1C"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Hora" Binding="{Binding Time}" Width="95"/>
+                            <DataGridTextColumn Header="Silencio ms" Binding="{Binding Gap}" Width="75"/>
+                            <DataGridTextColumn Header="Dir." Binding="{Binding Address}" Width="40"/>
+                            <DataGridTextColumn Header="Trama (hex)" Binding="{Binding Hex}" Width="2*"/>
+                            <DataGridTextColumn Header="Detalle" Binding="{Binding Summary}" Width="3*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </GroupBox>
+        </Grid>
+    </DockPanel>
+</UserControl>
