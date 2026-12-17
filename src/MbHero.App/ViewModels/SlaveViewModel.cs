@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using MbHero.Core.Diagnostics;
 using MbHero.Core.Protocol;
 using MbHero.Core.Slave;
+using DataFormat = MbHero.Core.Protocol.DataFormat;
 
 namespace MbHero.App.ViewModels;
 
