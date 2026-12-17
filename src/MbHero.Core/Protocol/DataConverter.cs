@@ -89,4 +89,31 @@ public static class DataConverter
             default: throw new ArgumentOutOfRangeException(nameof(format));
         }
     }
+
+    /// <summary>Valor numérico del registro según formato (null para formatos de texto: hex, binario, ASCII se toman como sin signo).</summary>
+    public static double ToNumber(ushort reg, ushort next, DataFormat format, WordOrder order) => format switch
+    {
+        DataFormat.Signed16 => (short)reg,
+        DataFormat.Unsigned32 => Combine32(reg, next, order),
+        DataFormat.Signed32 => (int)Combine32(reg, next, order),
+        DataFormat.Float32 => ToFloat(reg, next, order),
+        _ => reg,
+    };
+
+    /// <summary>Convierte un valor de ingeniería a registros: raw = (valor - offset) / escala.</summary>
+    public static ushort[] FromEngineering(double value, double scale, double offset, DataFormat format, WordOrder order)
+    {
+        if (scale == 0) throw new ArgumentException("La escala no puede ser 0.");
+        double raw = (value - offset) / scale;
+        switch (format)
+        {
+            case DataFormat.Float32: { var (a, b) = FromFloat((float)raw, order); return new[] { a, b }; }
+            case DataFormat.Signed16:
+                return new[] { unchecked((ushort)checked((short)Math.Round(raw))) };
+            case DataFormat.Unsigned32: { var (a, b) = Split32(checked((uint)Math.Round(raw)), order); return new[] { a, b }; }
+            case DataFormat.Signed32: { var (a, b) = Split32(unchecked((uint)checked((int)Math.Round(raw))), order); return new[] { a, b }; }
+            default:
+                return new[] { checked((ushort)Math.Round(raw)) };
+        }
+    }
 }

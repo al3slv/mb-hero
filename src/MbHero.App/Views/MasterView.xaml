@@ -57,6 +57,9 @@
                     <TextBox Width="55" Text="{Binding TimeoutMs}"/>
                     <Label Content="Reintentos:"/>
                     <TextBox Width="35" Text="{Binding Retries}" ToolTip="Reintentos ante timeout"/>
+                    <Label Content="Pausa mín. (ms):"/>
+                    <TextBox Width="40" Text="{Binding MinIntervalMs}" ToolTip="Tiempo mínimo entre peticiones, sumando todas las lecturas. Evita saturar equipos lentos o gateways."/>
+                    <CheckBox Content="Reconectar" IsChecked="{Binding AutoReconnect}" ToolTip="Reconexión automática durante el sondeo"/>
                     <Button Content="{Binding ConnectText}" Command="{Binding ToggleConnectCommand}" Style="{StaticResource PrimaryButton}" Margin="10,2,2,2"/>
                 </WrapPanel>
                 <v:SerialSettingsView DataContext="{Binding Serial}" Visibility="{Binding DataContext.IsSerial, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVis}}"
@@ -66,44 +69,51 @@
 
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="360"/>
                 <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="320"/>
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel>
-                <GroupBox Header="Lectura">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
-                        </Grid.RowDefinitions>
-                        <Label Content="Función:"/>
-                        <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:Options.ReadFunctions}" SelectedItem="{Binding ReadFunction}"/>
-                        <Label Grid.Row="1" Content="Dirección inicial:"/>
-                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding StartAddress}"/>
-                        <Label Grid.Row="2" Content="Cantidad:"/>
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Quantity}" ToolTip="Máx. 125 registros o 2000 bits por petición"/>
-                        <CheckBox Grid.Row="3" Grid.ColumnSpan="2" Content="Direcciones base 1 (estilo PLC: 1 = registro 0)" IsChecked="{Binding OneBased}"
-                                  ToolTip="Muchos manuales usan 40001 = Holding 0. Con base 1 se resta 1 a la dirección antes de enviarla."/>
-                        <Label Grid.Row="4" Content="Formato:"/>
-                        <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{x:Static vm:Options.Formats}" SelectedItem="{Binding Format}" IsEnabled="{Binding IsBitArea, Converter={StaticResource InverseBool}}"/>
-                        <Label Grid.Row="5" Content="Orden 32 bits:"/>
-                        <ComboBox Grid.Row="5" Grid.Column="1" ItemsSource="{x:Static vm:Options.WordOrders}" SelectedItem="{Binding WordOrder}" IsEnabled="{Binding IsBitArea, Converter={StaticResource InverseBool}}"
-                                  ToolTip="Si un float/32 bits se ve absurdo, pruebe CDAB: muchos PLC invierten las palabras."/>
-                        <Label Grid.Row="6" Content="Intervalo (ms):"/>
-                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding PollIntervalMs}"/>
-                        <StackPanel Grid.Row="7" Grid.ColumnSpan="2" Orientation="Horizontal" Margin="0,6,0,0">
-                            <Button Content="Leer" Command="{Binding ReadOnceCommand}" Style="{StaticResource PrimaryButton}"/>
-                            <Button Content="{Binding PollText}" Command="{Binding TogglePollCommand}" MinWidth="120"/>
-                            <TextBlock VerticalAlignment="Center" Margin="6,0" Foreground="Gray" Text="{Binding PollCount, StringFormat=ciclos: {0}}"/>
-                        </StackPanel>
-                    </Grid>
-                </GroupBox>
+            <DockPanel>
+                <WrapPanel DockPanel.Dock="Top" Margin="2">
+                    <Button Content="+ Nueva lectura" Command="{Binding NewBlockCommand}" ToolTip="Ventanas de lectura simultáneas, cada una con su función, rango e intervalo"/>
+                    <Button Content="Cerrar lectura" Command="{Binding RemoveBlockCommand}"/>
+                    <Button Content="Leer todas" Command="{Binding ReadAllCommand}"/>
+                    <Button Content="Sondeo todas" Command="{Binding PollAllCommand}"/>
+                    <CheckBox Content="Editar valor en la tabla escribe en el equipo" IsChecked="{Binding EditInTable}" Margin="10,4"/>
+                </WrapPanel>
+                <TabControl ItemsSource="{Binding Blocks}" SelectedItem="{Binding SelectedBlock}" Margin="2">
+                    <TabControl.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Width="8" Height="8" Margin="0,0,5,0" VerticalAlignment="Center">
+                                    <Ellipse.Style>
+                                        <Style TargetType="Ellipse">
+                                            <Setter Property="Fill" Value="#BDBDBD"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsPolling}" Value="True">
+                                                    <Setter Property="Fill" Value="{StaticResource OkBrush}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Ellipse.Style>
+                                </Ellipse>
+                                <TextBlock Text="{Binding Name}"/>
+                            </StackPanel>
+                        </DataTemplate>
+                    </TabControl.ItemTemplate>
+                    <TabControl.ContentTemplate>
+                        <DataTemplate>
+                            <v:ReadBlockView/>
+                        </DataTemplate>
+                    </TabControl.ContentTemplate>
+                </TabControl>
+            </DockPanel>
 
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" Background="#EEE"/>
+
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
                 <GroupBox Header="Escritura">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -111,17 +121,21 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
-                            <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
+                            <RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/><RowDefinition/>
                         </Grid.RowDefinitions>
                         <Label Content="Función:"/>
                         <ComboBox Grid.Column="1" ItemsSource="{x:Static vm:Options.WriteFunctions}" SelectedItem="{Binding WriteFunction}"/>
                         <Label Grid.Row="1" Content="Dirección:"/>
                         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding WriteAddress}"/>
-                        <Label Grid.Row="2" Content="Valor(es):"/>
-                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding WriteValues, UpdateSourceTrigger=PropertyChanged}"
-                                 ToolTip="Varios valores separados por espacio. Coils: 1/0 u ON/OFF. Usa el formato elegido en Lectura."/>
-                        <Button Grid.Row="3" Grid.Column="1" HorizontalAlignment="Left" Content="Escribir" Command="{Binding WriteCommand}" Style="{StaticResource PrimaryButton}"/>
-                        <CheckBox Grid.Row="4" Grid.ColumnSpan="2" Content="Editar valor en la tabla escribe en el equipo" IsChecked="{Binding EditInTable}"/>
+                        <CheckBox Grid.Row="2" Grid.Column="1" Content="Base 1" IsChecked="{Binding WriteOneBased}"/>
+                        <Label Grid.Row="3" Content="Formato:"/>
+                        <ComboBox Grid.Row="3" Grid.Column="1" ItemsSource="{x:Static vm:Options.Formats}" SelectedItem="{Binding WriteFormat}"/>
+                        <Label Grid.Row="4" Content="Orden 32:"/>
+                        <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{x:Static vm:Options.WordOrders}" SelectedItem="{Binding WriteWordOrder}"/>
+                        <Label Grid.Row="5" Content="Valor(es):"/>
+                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding WriteValues, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip="Varios valores separados por espacio. Coils: 1/0 u ON/OFF."/>
+                        <Button Grid.Row="6" Grid.Column="1" HorizontalAlignment="Left" Content="Escribir" Command="{Binding WriteCommand}" Style="{StaticResource PrimaryButton}"/>
                     </Grid>
                 </GroupBox>
 
@@ -139,7 +153,7 @@
                                  ToolTip="Ej.: 07 Exception Status, 08 Diagnostics, 11 Report Server ID, 16 Mask Write, 17 Read/Write, 2B Device ID"/>
                         <Label Grid.Row="1" Content="Datos (hex):"/>
                         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding RawData}" FontFamily="{StaticResource Mono}"
-                                 ToolTip="Bytes después del código de función. Ej. FC2B lectura de identificación: 0E 01 00"/>
+                                 ToolTip="Bytes después del código de función. Ej. FC2B identificación: 0E 01 00"/>
                         <Button Grid.Row="2" Grid.Column="1" HorizontalAlignment="Left" Content="Enviar" Command="{Binding SendRawCommand}"/>
                         <TextBox Grid.Row="3" Grid.ColumnSpan="2" Text="{Binding RawResult}" IsReadOnly="True" TextWrapping="Wrap"
                                  FontFamily="{StaticResource Mono}" FontSize="11" MinHeight="50" Background="#FAFAFA"/>
@@ -147,38 +161,6 @@
                 </Expander>
             </StackPanel>
             </ScrollViewer>
-
-            <DataGrid Grid.Column="1" ItemsSource="{Binding Rows}" FontFamily="{StaticResource Mono}">
-                <DataGrid.RowStyle>
-                    <Style TargetType="DataGridRow">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding Changed}" Value="True">
-                                <Setter Property="Background" Value="#FFF8E1"/>
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </DataGrid.RowStyle>
-                <DataGrid.Columns>
-                    <DataGridTextColumn Header="Dirección" Binding="{Binding DisplayAddress}" IsReadOnly="True" Width="90"/>
-                    <DataGridTemplateColumn Header="Valor" Width="*">
-                        <DataGridTemplateColumn.CellTemplate>
-                            <DataTemplate>
-                                <StackPanel Orientation="Horizontal">
-                                    <CheckBox IsChecked="{Binding Bit, UpdateSourceTrigger=PropertyChanged}" Margin="4,1,0,1"
-                                              Visibility="{Binding DataContext.IsBitArea, RelativeSource={RelativeSource AncestorType=DataGrid}, Converter={StaticResource BoolToVis}}"/>
-                                    <TextBlock Text="{Binding Value}" Padding="4,1"/>
-                                </StackPanel>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellTemplate>
-                        <DataGridTemplateColumn.CellEditingTemplate>
-                            <DataTemplate>
-                                <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}" Margin="0"/>
-                            </DataTemplate>
-                        </DataGridTemplateColumn.CellEditingTemplate>
-                    </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Hex" Binding="{Binding Hex}" IsReadOnly="True" Width="100"/>
-                </DataGrid.Columns>
-            </DataGrid>
         </Grid>
     </DockPanel>
 </UserControl>

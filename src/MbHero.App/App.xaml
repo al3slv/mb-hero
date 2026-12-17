@@ -7,6 +7,7 @@
         <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <local:NonZeroToVisibilityConverter x:Key="NonZeroToVis"/>
         <local:InverseBoolConverter x:Key="InverseBool"/>
+        <local:BoolToRowDetailsConverter x:Key="BoolToDetails"/>
         <SolidColorBrush x:Key="Accent" Color="#1F6FB2"/>
         <SolidColorBrush x:Key="OkBrush" Color="#2E7D32"/>
         <SolidColorBrush x:Key="ErrBrush" Color="#C62828"/>

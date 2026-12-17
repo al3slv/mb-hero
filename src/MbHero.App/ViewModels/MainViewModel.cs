@@ -17,9 +17,10 @@ public sealed partial class MainViewModel : ObservableObject
         Tools = new ToolsViewModel(monitor, Master);
         SerialBus = new SerialBusViewModel(Master, () => SelectedTab = 0);
         Scanner = new ScannerViewModel(Master, () => SelectedTab = 0);
+        Trend = new TrendViewModel(Master);
 
-        Traffic.AnalyzeRequested += hex => { Tools.LoadFrame(hex); SelectedTab = 5; };
-        SerialBus.AnalyzeRequested += hex => { Tools.LoadFrame(hex); SelectedTab = 5; };
+        Traffic.AnalyzeRequested += hex => { Tools.LoadFrame(hex); SelectedTab = 7; };
+        SerialBus.AnalyzeRequested += hex => { Tools.LoadFrame(hex); SelectedTab = 7; };
 
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         timer.Tick += (_, _) =>
@@ -37,4 +38,5 @@ public sealed partial class MainViewModel : ObservableObject
     public ToolsViewModel Tools { get; }
     public ScannerViewModel Scanner { get; }
     public SerialBusViewModel SerialBus { get; }
+    public TrendViewModel Trend { get; }
 }

@@ -19,6 +19,11 @@ public sealed class ModbusMaster
     /// <summary>Reintentos adicionales ante timeout (no ante excepciones Modbus).</summary>
     public int Retries { get; set; }
 
+    /// <summary>Intervalo mínimo entre peticiones (ms), compartido por todas las lecturas: evita saturar el equipo.</summary>
+    public int MinRequestIntervalMs { get; set; }
+    private readonly SemaphoreSlim _throttle = new(1, 1);
+    private readonly Stopwatch _sinceLast = Stopwatch.StartNew();
+
     public async Task<bool[]> ReadCoilsAsync(byte unit, ushort start, ushort qty, CancellationToken ct = default)
     {
         var req = PduBuilder.ReadRequest(FunctionCode.ReadCoils, start, qty);
@@ -71,6 +76,23 @@ public sealed class ModbusMaster
     public Task<ModbusPdu> SendRawAsync(byte unit, ModbusPdu req, CancellationToken ct = default) => ExecuteAsync(unit, req, ct);
 
     private async Task<ModbusPdu> ExecuteAsync(byte unit, ModbusPdu req, CancellationToken ct)
+    {
+        if (MinRequestIntervalMs <= 0) return await ExecuteCoreAsync(unit, req, ct);
+        await _throttle.WaitAsync(ct);
+        try
+        {
+            var wait = MinRequestIntervalMs - _sinceLast.ElapsedMilliseconds;
+            if (wait > 0) await Task.Delay((int)wait, ct);
+            return await ExecuteCoreAsync(unit, req, ct);
+        }
+        finally
+        {
+            _sinceLast.Restart();
+            _throttle.Release();
+        }
+    }
+
+    private async Task<ModbusPdu> ExecuteCoreAsync(byte unit, ModbusPdu req, CancellationToken ct)
     {
         for (int attempt = 0; ; attempt++)
         {

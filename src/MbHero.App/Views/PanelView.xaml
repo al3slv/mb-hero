@@ -1,0 +1,80 @@
+<UserControl x:Class="MbHero.App.Views.PanelView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- DataContext: MasterViewModel -->
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Margin="8,6" Foreground="Gray" TextWrapping="Wrap"
+                   Text="Indicadores de los registros marcados como &quot;Panel&quot; en las lecturas del Maestro. Con ⚙ se configura el rango del medidor y las alarmas (valor fuera de rango en rojo)."/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <ItemsControl ItemsSource="{Binding PanelRows}" Margin="4">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Width="230" Margin="6" Padding="10" CornerRadius="6" Background="White" BorderThickness="2">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="#D0D7DE"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding InAlarm}" Value="True">
+                                            <Setter Property="BorderBrush" Value="{StaticResource ErrBrush}"/>
+                                            <Setter Property="Background" Value="#FFF5F5"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel>
+                                <DockPanel>
+                                    <ToggleButton x:Name="Cfg" DockPanel.Dock="Right" Content="⚙" Padding="4,0" MinWidth="0" Background="Transparent" BorderThickness="0"/>
+                                    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,2">
+                                    <TextBlock Text="{Binding Value}" FontSize="30" FontWeight="Bold" FontFamily="{StaticResource Mono}">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Foreground" Value="#1F2937"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding InAlarm}" Value="True">
+                                                        <Setter Property="Foreground" Value="{StaticResource ErrBrush}"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                    <TextBlock Text="{Binding Unit}" FontSize="16" Foreground="Gray" VerticalAlignment="Bottom" Margin="6,0,0,5"/>
+                                </StackPanel>
+                                <ProgressBar Height="8" Maximum="100" Value="{Binding GaugePercent, Mode=OneWay}"/>
+                                <DockPanel Margin="0,2,0,0">
+                                    <TextBlock DockPanel.Dock="Right" FontSize="10" Foreground="Gray" Text="{Binding GaugeMax}"/>
+                                    <TextBlock FontSize="10" Foreground="Gray" Text="{Binding GaugeMin}"/>
+                                </DockPanel>
+                                <TextBlock FontSize="11" Foreground="Gray" Margin="0,4,0,0">
+                                    <Run Text="mín"/> <Run Text="{Binding Min, Mode=OneWay, StringFormat=G6}"/>
+                                    <Run Text="  máx"/> <Run Text="{Binding Max, Mode=OneWay, StringFormat=G6}"/>
+                                    <Run Text="  cambios"/> <Run Text="{Binding Changes, Mode=OneWay}"/>
+                                </TextBlock>
+                                <Grid Margin="0,6,0,0" Visibility="{Binding IsChecked, ElementName=Cfg, Converter={StaticResource BoolToVis}}">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions><RowDefinition/><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                                    <Label Content="Etiqueta"/>
+                                    <TextBox Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding Label}"/>
+                                    <Label Grid.Row="1" Content="Rango"/>
+                                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding GaugeMin}"/>
+                                    <Label Grid.Row="1" Grid.Column="2" Content="a"/>
+                                    <TextBox Grid.Row="1" Grid.Column="3" Text="{Binding GaugeMax}"/>
+                                    <Label Grid.Row="2" Content="Alarma &lt;"/>
+                                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding AlarmLow, TargetNullValue=''}"/>
+                                    <Label Grid.Row="2" Grid.Column="2" Content="&gt;"/>
+                                    <TextBox Grid.Row="2" Grid.Column="3" Text="{Binding AlarmHigh, TargetNullValue=''}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

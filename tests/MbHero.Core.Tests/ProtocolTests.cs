@@ -116,3 +116,18 @@ public class ProtocolTests
         Assert.Contains(a.Fields, f => f.Field == "Código excepción" && f.Meaning.StartsWith("02"));
     }
 }
+
+public class EngineeringTests
+{
+    [Fact]
+    public void ScaleRoundTrip()
+    {
+        // 23.5 °C con escala 0.1 -> raw 235
+        Assert.Equal(new ushort[] { 235 }, DataConverter.FromEngineering(23.5, 0.1, 0, DataFormat.Unsigned16, WordOrder.ABCD));
+        Assert.Equal(new ushort[] { unchecked((ushort)-50) }, DataConverter.FromEngineering(-5, 0.1, 0, DataFormat.Signed16, WordOrder.ABCD));
+        Assert.Equal(-50, DataConverter.ToNumber(unchecked((ushort)-50), 0, DataFormat.Signed16, WordOrder.ABCD));
+        var f = DataConverter.FromEngineering(1.5, 1, 0, DataFormat.Float32, WordOrder.CDAB);
+        Assert.Equal(1.5, DataConverter.ToNumber(f[0], f[1], DataFormat.Float32, WordOrder.CDAB));
+        Assert.Throws<OverflowException>(() => DataConverter.FromEngineering(70000, 1, 0, DataFormat.Unsigned16, WordOrder.ABCD));
+    }
+}

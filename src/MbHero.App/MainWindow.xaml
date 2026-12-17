@@ -2,11 +2,17 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:v="clr-namespace:MbHero.App.Views"
-        Title="{Binding Title}" Height="760" Width="1200" MinHeight="560" MinWidth="900"
+        Title="{Binding Title}" Height="800" Width="1320" MinHeight="560" MinWidth="900"
         WindowStartupLocation="CenterScreen" FontSize="13">
     <TabControl Margin="4" SelectedIndex="{Binding SelectedTab}">
         <TabItem Header="  Maestro  ">
             <v:MasterView DataContext="{Binding Master}"/>
+        </TabItem>
+        <TabItem Header="  Tendencia  ">
+            <v:TrendView DataContext="{Binding Trend}"/>
+        </TabItem>
+        <TabItem Header="  Panel  ">
+            <v:PanelView DataContext="{Binding Master}"/>
         </TabItem>
         <TabItem Header="  Esclavo  ">
             <v:SlaveView DataContext="{Binding Slave}"/>
