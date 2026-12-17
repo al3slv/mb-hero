@@ -1,0 +1,30 @@
+<Window x:Class="MbHero.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:v="clr-namespace:MbHero.App.Views"
+        Title="{Binding Title}" Height="760" Width="1200" MinHeight="560" MinWidth="900"
+        WindowStartupLocation="CenterScreen" FontSize="13">
+    <TabControl Margin="4" SelectedIndex="{Binding SelectedTab}">
+        <TabItem Header="  Maestro TCP  ">
+            <v:MasterView DataContext="{Binding Master}"/>
+        </TabItem>
+        <TabItem Header="  Esclavo TCP  ">
+            <v:SlaveView DataContext="{Binding Slave}"/>
+        </TabItem>
+        <TabItem>
+            <TabItem.Header>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="  Monitor de tráfico "/>
+                    <Border Background="{StaticResource ErrBrush}" CornerRadius="7" Padding="5,0" Margin="2,0,2,0"
+                            Visibility="{Binding Traffic.ProblemCount, Converter={StaticResource NonZeroToVis}}">
+                        <TextBlock Text="{Binding Traffic.ProblemCount}" Foreground="White" FontSize="11"/>
+                    </Border>
+                </StackPanel>
+            </TabItem.Header>
+            <v:TrafficView DataContext="{Binding Traffic}"/>
+        </TabItem>
+        <TabItem Header="  Herramientas  ">
+            <v:ToolsView DataContext="{Binding Tools}"/>
+        </TabItem>
+    </TabControl>
+</Window>

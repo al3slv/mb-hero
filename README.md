@@ -1,0 +1,63 @@
+# MB-Hero
+
+Herramienta portable para Windows de diagnóstico **Modbus TCP** (y próximamente **RTU** sobre RS-232/RS-485), orientada a técnicos de automatización y control.
+
+Un solo `MB-Hero.exe`, sin instalación ni runtime de .NET previo.
+
+## Funciones (v0.1, Modbus TCP)
+
+**Maestro TCP**
+- Conexión con timeout y reintentos configurables, mensajes de error con causa probable (puerto cerrado, host inalcanzable, Unit ID incorrecto...).
+- Lectura FC01/02/03/04, escritura FC05/06/15/16. Sondeo cíclico con reconexión automática.
+- Formatos: U16, S16, hex, binario, U32, S32, Float32, ASCII; orden de palabras ABCD/CDAB/BADC/DCBA.
+- Direcciones base 0 o base 1 (estilo 40001). Edición directa en la tabla escribe en el equipo.
+
+**Esclavo TCP (simulador)**
+- Mapa de memoria completo (coils, discrete inputs, input y holding registers), editable.
+- Responde a uno, varios o todos los Unit ID. Varios maestros simultáneos.
+- Simulación de fallas: límite de direcciones (excepción 02) y retardo de respuesta (provocar timeouts). Valores cambiantes para pruebas.
+- Funciones soportadas: 01, 02, 03, 04, 05, 06, 15, 16, 22 (Mask Write), 23 (Read/Write Multiple).
+
+**Monitor de tráfico**
+- Todas las tramas TX/RX en hex con hora (ms), tiempo de respuesta y decodificación.
+- Avisos de diagnóstico: respuestas tardías (TID desfasado), Unit ID distinto, Protocol ID inválido, cierre de socket.
+- Filtros, pausa, exportación CSV, doble clic para analizar la trama.
+
+**Herramientas**
+- Analizador de tramas TCP/RTU campo por campo (detecta tipo, petición/respuesta, errores de longitud y CRC).
+- Calculadora CRC-16 Modbus.
+- Prueba de red: ping + puerto TCP con diagnóstico.
+- Escaneo de Unit ID (útil detrás de gateways TCP/RTU).
+- Contadores: peticiones, OK, excepciones, timeouts, errores, % de éxito, tiempos mín/prom/máx.
+
+## Prueba sin hardware
+
+1. Abrir `MB-Hero.exe`.
+2. Pestaña **Esclavo TCP**: puerto `502` (o `5020`), Unit ID `1`, *Iniciar esclavo*.
+3. Pestaña **Maestro TCP**: IP `127.0.0.1`, mismo puerto, *Conectar*, *Leer*.
+4. Ver las tramas en **Monitor de tráfico**.
+
+También se puede abrir dos instancias del exe (una como maestro, otra como esclavo).
+
+## Descarga
+
+Cada push genera el exe en GitHub Actions → workflow **build** → artefacto `MB-Hero-win-x64`.
+
+## Estructura
+
+```
+src/MbHero.Core   Protocolo, maestro, esclavo y diagnóstico (independiente del transporte, multiplataforma)
+src/MbHero.App    Interfaz WPF (Windows)
+tests/            Pruebas unitarias y de integración maestro↔esclavo por TCP
+```
+
+El núcleo separa la PDU Modbus del transporte (`IModbusTransport`, `SlaveProcessor`), de modo que RTU sobre puerto serie se agrega como otro transporte sin rehacer la lógica. CRC-16 y el análisis de tramas RTU ya están incluidos.
+
+## Compilar
+
+Requiere .NET 8 SDK en Windows:
+
+```
+dotnet test tests/MbHero.Core.Tests
+dotnet publish src/MbHero.App -c Release -o publish
+```

@@ -1,0 +1,24 @@
+name: build
+
+on:
+  push:
+    branches: [ main, 'claude/**' ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Pruebas del núcleo
+        run: dotnet test tests/MbHero.Core.Tests -c Release
+      - name: Publicar exe portable (win-x64, self-contained, single file)
+        run: dotnet publish src/MbHero.App -c Release -o publish
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MB-Hero-win-x64
+          path: publish/MB-Hero.exe

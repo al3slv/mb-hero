@@ -1,0 +1,36 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{D5372BA1-0A42-4628-83FF-5133CD4B71C4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MbHero.Core", "src\MbHero.Core\MbHero.Core.csproj", "{A2E3F4EC-1480-4AD5-B88F-27DB107F1D6A}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{DD736765-7438-4CE2-BF86-FF8B46E6615C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "MbHero.Core.Tests", "tests\MbHero.Core.Tests\MbHero.Core.Tests.csproj", "{126E7DE1-33AF-462E-B556-A6369B363D57}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A2E3F4EC-1480-4AD5-B88F-27DB107F1D6A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A2E3F4EC-1480-4AD5-B88F-27DB107F1D6A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A2E3F4EC-1480-4AD5-B88F-27DB107F1D6A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A2E3F4EC-1480-4AD5-B88F-27DB107F1D6A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{126E7DE1-33AF-462E-B556-A6369B363D57}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{126E7DE1-33AF-462E-B556-A6369B363D57}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{126E7DE1-33AF-462E-B556-A6369B363D57}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{126E7DE1-33AF-462E-B556-A6369B363D57}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{A2E3F4EC-1480-4AD5-B88F-27DB107F1D6A} = {D5372BA1-0A42-4628-83FF-5133CD4B71C4}
+		{126E7DE1-33AF-462E-B556-A6369B363D57} = {DD736765-7438-4CE2-BF86-FF8B46E6615C}
+	EndGlobalSection
+EndGlobal
