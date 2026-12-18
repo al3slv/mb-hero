@@ -1,5 +1,9 @@
 # Cambios de MB-Hero
 
+## v0.3.0 (2026-12-18)
+
+- Ícono propio de MB-Hero (escudo azul con onda de señal) en el .exe, la ventana y la barra de tareas.
+
 ## v0.2.0 (2026-12-18)
 
 - **Esclavo con varios equipos simulados** en el mismo puerto TCP o bus RTU, cada uno con su Unit ID, memoria y mapa.

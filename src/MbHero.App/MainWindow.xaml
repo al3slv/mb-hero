@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:MbHero.App"
         xmlns:v="clr-namespace:MbHero.App.Views"
-        Title="{Binding Title}" Height="800" Width="1320" MinHeight="560" MinWidth="900"
+        Title="{Binding Title}" Icon="/Assets/MB-Hero.ico" Height="800" Width="1320" MinHeight="560" MinWidth="900"
         WindowStartupLocation="CenterScreen" FontSize="{Binding FontSize}" Closing="Window_Closing">
     <Window.Resources>
         <local:BindingProxy x:Key="Main" Data="{Binding}"/>

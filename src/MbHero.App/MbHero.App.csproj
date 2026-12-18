@@ -9,8 +9,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>MB-Hero</AssemblyName>
     <RootNamespace>MbHero.App</RootNamespace>
-    <Version>0.2.0</Version>
+    <Version>0.3.0</Version>
     <Product>MB-Hero</Product>
+    <ApplicationIcon>Assets\MB-Hero.ico</ApplicationIcon>
     <Description>Herramienta de diagnóstico Modbus TCP/RTU</Description>
     <!-- Publicación portable: un único .exe sin instalación ni runtime previo -->
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
@@ -23,6 +24,10 @@
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\MB-Hero.ico" />
   </ItemGroup>
 
   <ItemGroup>
