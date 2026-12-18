@@ -49,9 +49,6 @@
                         <Label Content="Puerto:"/>
                         <TextBox Width="60" Text="{Binding Port}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"/>
                     </StackPanel>
-                    <Label Content="Unit ID / Dirección:"/>
-                    <TextBox Width="80" Text="{Binding UnitIds}" IsEnabled="{Binding IsRunning, Converter={StaticResource InverseBool}}"
-                             ToolTip="Ej.: 1   |   1,2,5   |   1-10   |   * (responde a todos). Varias direcciones simulan varios equipos en el bus."/>
                     <Button Content="{Binding StartText}" Command="{Binding ToggleStartCommand}" Style="{StaticResource PrimaryButton}" Margin="10,2,2,2" MinWidth="120"/>
                     <StackPanel Orientation="Horizontal" Visibility="{Binding IsNetwork, Converter={StaticResource BoolToVis}}">
                         <Label Content="Maestros conectados:" Margin="16,0,0,0"/>
@@ -68,7 +65,39 @@
                 <ColumnDefinition Width="340"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
+                <GroupBox Header="Equipos simulados">
+                    <StackPanel>
+                        <DataGrid ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}" Height="130" Margin="0,0,0,4"
+                                  SelectionMode="Single" CanUserSortColumns="False">
+                            <DataGrid.Columns>
+                                <DataGridCheckBoxColumn Header="Activo" Binding="{Binding Enabled, UpdateSourceTrigger=PropertyChanged}" Width="50"/>
+                                <DataGridTextColumn Header="Nombre" Binding="{Binding Name}" Width="*"/>
+                                <DataGridTextColumn Header="Unit ID" Binding="{Binding UnitIds}" Width="60"/>
+                                <DataGridTextColumn Header="Reg." Binding="{Binding MapCount}" IsReadOnly="True" Width="40"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <TextBlock FontSize="11" Foreground="{DynamicResource MutedFg}" TextWrapping="Wrap" Margin="2,0,2,4"
+                                   Text="Unit ID: 1 · 1,2,5 · 1-10 · * (todos los libres). Todos los equipos activos responden en el mismo puerto o bus."/>
+                        <WrapPanel>
+                            <Button Content="Agregar" Command="{Binding AddDeviceCommand}" MinWidth="0" Padding="8,2"/>
+                            <Button Content="Duplicar" Command="{Binding DuplicateDeviceCommand}" MinWidth="0" Padding="8,2"/>
+                            <Button Content="Quitar" Command="{Binding RemoveDeviceCommand}" MinWidth="0" Padding="8,2"/>
+                            <Button Content="Importar mapa…" Command="{Binding ImportMapCommand}" MinWidth="0" Padding="8,2"
+                                    ToolTip="Crea un equipo desde un mapa en Excel (.xlsx) o CSV. Columnas: Dirección, Etiqueta, Área, Formato, Escala, Unidad, Valor, Simulación."/>
+                            <Button Content="Exportar mapa…" Command="{Binding ExportDeviceMapCommand}" MinWidth="0" Padding="8,2"
+                                    ToolTip="Guarda el mapa del equipo seleccionado (con valores actuales) en CSV para editarlo en Excel."/>
+                            <Button Content="Abrir simulación…" Command="{Binding OpenSimulationCommand}" MinWidth="0" Padding="8,2"/>
+                            <Button Content="Guardar simulación…" Command="{Binding SaveSimulationCommand}" MinWidth="0" Padding="8,2"
+                                    ToolTip="Guarda todos los equipos con sus mapas y valores en un archivo .mbsim para compartir."/>
+                        </WrapPanel>
+                        <CheckBox Content="Solo responden las direcciones del mapa" IsChecked="{Binding SelectedDevice.OnlyMapped}"
+                                  IsEnabled="{Binding HasDevice}"
+                                  ToolTip="Las direcciones que no están en el mapa responden excepción 02, como un equipo real. Sirve para probar el escáner de mapa."/>
+                        <Button HorizontalAlignment="Left" Content="Restablecer valores iniciales" Command="{Binding ResetValuesCommand}" MinWidth="0" Padding="8,2"/>
+                    </StackPanel>
+                </GroupBox>
                 <GroupBox Header="Mapa de memoria">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -92,7 +121,7 @@
                         <Button Grid.Row="6" Grid.Column="1" HorizontalAlignment="Left" Content="Poner a cero" Command="{Binding ClearMemoryCommand}"/>
                     </Grid>
                 </GroupBox>
-                <GroupBox Header="Simulación de fallas y datos">
+                <GroupBox Header="Simulación de fallas y datos (equipo seleccionado)">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>
@@ -107,7 +136,7 @@
                         <Label Grid.Row="1" Content="Retardo respuesta (ms):"/>
                         <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding ResponseDelayMs}"
                                  ToolTip="Simula un equipo lento para probar timeouts del maestro."/>
-                        <CheckBox Grid.Row="2" Grid.ColumnSpan="2" Content="Simular valores cambiantes (Input Reg. y Discrete Inputs)" IsChecked="{Binding Simulate}"/>
+                        <CheckBox Grid.Row="2" Grid.ColumnSpan="2" Content="Simular valores cambiantes" ToolTip="Aplica la columna Simulación del mapa (rampa, seno, aleatorio...). Equipos sin simulación: rampa de prueba en Input Registers y Discrete Inputs." IsChecked="{Binding Simulate}"/>
                         <Label Grid.Row="3" Content="Válidas (área actual):"/>
                         <DockPanel Grid.Row="3" Grid.Column="1">
                             <Button DockPanel.Dock="Right" Content="Aplicar" MinWidth="0" Padding="6,2" Command="{Binding ApplyValidRangesCommand}"/>
@@ -121,11 +150,14 @@
                     <ListBox ItemsSource="{Binding Clients}" Height="80" FontFamily="{StaticResource Mono}"/>
                 </GroupBox>
             </StackPanel>
+            </ScrollViewer>
 
-            <DataGrid Grid.Column="1" ItemsSource="{Binding Rows}" FontFamily="{StaticResource Mono}">
+            <DataGrid x:Name="MemoryGrid" Grid.Column="1" ItemsSource="{Binding Rows}" FontFamily="{StaticResource Mono}"
+                      PreviewKeyDown="MemoryGrid_PreviewKeyDown" SelectionUnit="FullRow" SelectionMode="Single">
                 <DataGrid.Columns>
-                    <DataGridTextColumn Header="Dirección" Binding="{Binding DisplayAddress}" IsReadOnly="True" Width="90"/>
-                    <DataGridTemplateColumn Header="Valor (doble clic para editar)" Width="*">
+                    <DataGridTextColumn Header="Dirección" Binding="{Binding DisplayAddress}" IsReadOnly="True" Width="80"/>
+                    <DataGridTextColumn Header="Etiqueta" Binding="{Binding Label}" Width="160" FontFamily="Segoe UI"/>
+                    <DataGridTemplateColumn x:Name="ValueColumn" Header="Valor (Ctrl+Enter o doble clic para editar)" Width="*">
                         <DataGridTemplateColumn.CellTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal">
@@ -137,11 +169,18 @@
                         </DataGridTemplateColumn.CellTemplate>
                         <DataGridTemplateColumn.CellEditingTemplate>
                             <DataTemplate>
-                                <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}" Margin="0"/>
+                                <TextBox Text="{Binding Value, UpdateSourceTrigger=LostFocus}" Margin="0" Loaded="ValueEditor_Loaded"/>
                             </DataTemplate>
                         </DataGridTemplateColumn.CellEditingTemplate>
                     </DataGridTemplateColumn>
-                    <DataGridTextColumn Header="Hex" Binding="{Binding Hex}" IsReadOnly="True" Width="100"/>
+                    <DataGridTextColumn Header="Unidad" Binding="{Binding Unit}" Width="70" FontFamily="Segoe UI"/>
+                    <DataGridTextColumn Binding="{Binding Sim}" Width="130">
+                        <DataGridTextColumn.Header>
+                            <TextBlock Text="Simulación ⓘ"
+                                       ToolTip="rampa 0 100 60 · seno 0 100 60 · triangulo 0 100 60 · aleatorio 0 100 · contador · alternar 5 (mín máx período en s)"/>
+                        </DataGridTextColumn.Header>
+                    </DataGridTextColumn>
+                    <DataGridTextColumn Header="Hex" Binding="{Binding Hex}" IsReadOnly="True" Width="80"/>
                 </DataGrid.Columns>
             </DataGrid>
         </Grid>

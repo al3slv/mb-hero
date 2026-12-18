@@ -8,6 +8,11 @@ namespace MbHero.Core.Profiles;
 /// <summary>Entrada de un mapa Modbus importado (dirección en base 0).</summary>
 public sealed record MapEntry(DataArea Area, int Address, string Label, DataFormat Format, double Scale, double Offset, string Unit, int Decimals, WordOrder? WordOrder)
 {
+    /// <summary>Valor inicial (en unidades de ingeniería) para el esclavo simulado.</summary>
+    public string Value { get; init; } = "";
+    /// <summary>Comportamiento simulado: "rampa 0 100 60", "seno 0 100 60", "aleatorio 0 100", "contador", "alternar 5".</summary>
+    public string Sim { get; init; } = "";
+
     public int Width => DataConverter.Is32Bit(Format) ? 2 : 1;
 }
 
@@ -69,6 +74,8 @@ public static class MapImporter
         ["unit"] = new[] { "unidad", "unidades", "unit", "units", "uom" },
         ["decimals"] = new[] { "decimales", "decimals", "precision", "precisión" },
         ["order"] = new[] { "orden", "order", "word order", "byte order", "endian", "endianness" },
+        ["value"] = new[] { "valor", "value", "valor inicial", "initial value", "default", "valor por defecto", "default value" },
+        ["sim"] = new[] { "simulacion", "simulación", "simulation", "sim", "comportamiento", "behavior", "behaviour" },
     };
 
     public static ImportResult Import(List<string[]> rows, bool oneBased)
@@ -126,7 +133,11 @@ public static class MapImporter
                 int dec = int.TryParse(Cell(r, "decimals"), out var d) ? d : -1;
                 var order = ParseOrder(Cell(r, "order")) ?? fmtOrder;
                 if (area is DataArea.Coils or DataArea.DiscreteInputs) fmt = DataFormat.Unsigned16;
-                res.Entries.Add(new MapEntry(area.Value, addr, Cell(r, "label"), fmt, scale, offset, Cell(r, "unit"), dec, order));
+                res.Entries.Add(new MapEntry(area.Value, addr, Cell(r, "label"), fmt, scale, offset, Cell(r, "unit"), dec, order)
+                {
+                    Value = Cell(r, "value"),
+                    Sim = Cell(r, "sim"),
+                });
             }
             catch (Exception ex)
             {
@@ -162,6 +173,10 @@ public static class MapImporter
         return s switch
         {
             "" => DataFormat.Unsigned16,
+            _ when s.StartsWith("unsigned32") => DataFormat.Unsigned32,
+            _ when s.StartsWith("signed32") => DataFormat.Signed32,
+            _ when s.StartsWith("signed16") => DataFormat.Signed16,
+            _ when s.StartsWith("unsigned16") => DataFormat.Unsigned16,
             _ when s.StartsWith("float") || s.StartsWith("real") || s == "f32" || s.StartsWith("ieee") => DataFormat.Float32,
             _ when s.StartsWith("uint32") || s.StartsWith("u32") || s.StartsWith("udint") || s.StartsWith("dword") || s.StartsWith("ulong") => DataFormat.Unsigned32,
             _ when s.StartsWith("int32") || s.StartsWith("s32") || s.StartsWith("dint") || s.StartsWith("long") || s.StartsWith("i32") => DataFormat.Signed32,
@@ -216,14 +231,16 @@ public static class MapImporter
     }
 
     /// <summary>Exporta un mapa a CSV en el mismo formato que se importa.</summary>
-    public static string ExportCsv(IEnumerable<MapEntry> entries, bool oneBased)
+    public static string ExportCsv(IEnumerable<MapEntry> entries, bool oneBased, bool withValues = false)
     {
         var inv = CultureInfo.InvariantCulture;
-        var sb = new StringBuilder("Área;Dirección;Etiqueta;Formato;Orden;Escala;Offset;Unidad;Decimales\r\n");
+        var sb = new StringBuilder("Área;Dirección;Etiqueta;Formato;Orden;Escala;Offset;Unidad;Decimales" + (withValues ? ";Valor;Simulación" : "") + "\r\n");
         foreach (var e in entries)
         {
             string area = e.Area switch { DataArea.Coils => "0x", DataArea.DiscreteInputs => "1x", DataArea.InputRegisters => "3x", _ => "4x" };
-            sb.Append($"{area};{e.Address + (oneBased ? 1 : 0)};\"{e.Label.Replace("\"", "\"\"")}\";{e.Format};{e.WordOrder};{e.Scale.ToString(inv)};{e.Offset.ToString(inv)};{e.Unit};{e.Decimals}\r\n");
+            sb.Append($"{area};{e.Address + (oneBased ? 1 : 0)};\"{e.Label.Replace("\"", "\"\"")}\";{e.Format};{e.WordOrder};{e.Scale.ToString(inv)};{e.Offset.ToString(inv)};{e.Unit};{e.Decimals}");
+            if (withValues) sb.Append($";\"{e.Value.Replace("\"", "\"\"")}\";\"{e.Sim.Replace("\"", "\"\"")}\"");
+            sb.Append("\r\n");
         }
         return sb.ToString();
     }

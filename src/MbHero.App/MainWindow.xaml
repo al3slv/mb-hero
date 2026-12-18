@@ -28,6 +28,8 @@
         <KeyBinding Key="Add" Modifiers="Ctrl" Command="{Binding FontLargerCommand}"/>
         <KeyBinding Key="OemMinus" Modifiers="Ctrl" Command="{Binding FontSmallerCommand}"/>
         <KeyBinding Key="Subtract" Modifiers="Ctrl" Command="{Binding FontSmallerCommand}"/>
+        <KeyBinding Key="D0" Modifiers="Ctrl" Command="{Binding FontResetCommand}"/>
+        <KeyBinding Key="NumPad0" Modifiers="Ctrl" Command="{Binding FontResetCommand}"/>
         <KeyBinding Key="D1" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="0"/>
         <KeyBinding Key="D2" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="1"/>
         <KeyBinding Key="D3" Modifiers="Ctrl" Command="{Binding GoTabCommand}" CommandParameter="2"/>
@@ -88,22 +90,32 @@
             </MenuItem>
             <MenuItem Header="Ver">
                 <MenuItem Header="Tema">
-                    <MenuItem Header="Clásico" Command="{Binding SetThemeCommand}" CommandParameter="Clasico"/>
-                    <MenuItem Header="Moderno claro" Command="{Binding SetThemeCommand}" CommandParameter="Claro"/>
-                    <MenuItem Header="Moderno oscuro" Command="{Binding SetThemeCommand}" CommandParameter="Oscuro"/>
+                    <MenuItem Header="Clásico" Command="{Binding SetThemeCommand}" CommandParameter="Clasico"
+                              IsChecked="{Binding CurrentTheme, Mode=OneWay, Converter={StaticResource EqualsConv}, ConverterParameter=Clasico}"/>
+                    <MenuItem Header="Clásico gris" Command="{Binding SetThemeCommand}" CommandParameter="ClasicoGris"
+                              IsChecked="{Binding CurrentTheme, Mode=OneWay, Converter={StaticResource EqualsConv}, ConverterParameter=ClasicoGris}"/>
+                    <MenuItem Header="Clásico oscuro" Command="{Binding SetThemeCommand}" CommandParameter="ClasicoOscuro"
+                              IsChecked="{Binding CurrentTheme, Mode=OneWay, Converter={StaticResource EqualsConv}, ConverterParameter=ClasicoOscuro}"/>
+                    <MenuItem Header="Moderno claro" Command="{Binding SetThemeCommand}" CommandParameter="Claro"
+                              IsChecked="{Binding CurrentTheme, Mode=OneWay, Converter={StaticResource EqualsConv}, ConverterParameter=Claro}"/>
+                    <MenuItem Header="Moderno oscuro" Command="{Binding SetThemeCommand}" CommandParameter="Oscuro"
+                              IsChecked="{Binding CurrentTheme, Mode=OneWay, Converter={StaticResource EqualsConv}, ConverterParameter=Oscuro}"/>
                 </MenuItem>
                 <MenuItem Header="Tamaño de letra">
                     <MenuItem Header="Aumentar" Command="{Binding FontLargerCommand}" InputGestureText="Ctrl +"/>
                     <MenuItem Header="Reducir" Command="{Binding FontSmallerCommand}" InputGestureText="Ctrl -"/>
-                    <MenuItem Header="Normal" Command="{Binding FontResetCommand}"/>
+                    <MenuItem Header="Restablecer" Command="{Binding FontResetCommand}" InputGestureText="Ctrl+0"/>
                 </MenuItem>
                 <MenuItem Header="Idioma">
-                    <MenuItem Header="Español" Command="{Binding SetLanguageCommand}" CommandParameter="es"/>
-                    <MenuItem Header="English" Command="{Binding SetLanguageCommand}" CommandParameter="en"/>
+                    <MenuItem Header="Español" Command="{Binding SetLanguageCommand}" CommandParameter="es"
+                              IsChecked="{Binding CurrentLanguage, Mode=OneWay, Converter={StaticResource EqualsConv}, ConverterParameter=es}"/>
+                    <MenuItem Header="English" Command="{Binding SetLanguageCommand}" CommandParameter="en"
+                              IsChecked="{Binding CurrentLanguage, Mode=OneWay, Converter={StaticResource EqualsConv}, ConverterParameter=en}"/>
                 </MenuItem>
             </MenuItem>
             <MenuItem Header="Ayuda">
                 <MenuItem Header="Atajos de teclado" Command="{Binding ShowShortcutsCommand}"/>
+                <MenuItem Header="Abrir carpeta de ajustes" Command="{Binding OpenSettingsFolderCommand}"/>
                 <MenuItem Header="Acerca de MB-Hero" Command="{Binding ShowAboutCommand}"/>
             </MenuItem>
         </Menu>

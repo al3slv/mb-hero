@@ -40,6 +40,8 @@ public partial class RegisterRow : ObservableObject
     // Configuración (etiquetas, escala, unidad)
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Title))] private string _label = "";
     [ObservableProperty] private string _unit = "";
+    /// <summary>Comportamiento simulado (solo esclavo).</summary>
+    [ObservableProperty] private string _sim = "";
     [ObservableProperty] private Option<DataFormat>? _rowFormat;
     [ObservableProperty] private double _scale = 1;
     [ObservableProperty] private double _offset;

@@ -43,7 +43,7 @@ public sealed class TrendChart : FrameworkElement
         {
             var s = Source;
             if (s == null) return;
-            if (!s.Paused && _viewEnd == null || s.Version != _lastVersion) InvalidateVisual();
+            if (s.Recording && !s.Paused && _viewEnd == null || s.Version != _lastVersion) InvalidateVisual();
         };
         Loaded += (_, _) => _timer.Start();
         Unloaded += (_, _) => _timer.Stop();

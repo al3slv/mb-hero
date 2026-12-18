@@ -28,6 +28,12 @@ public sealed class TcpSlaveServer : IAsyncDisposable
     /// <summary>Unit IDs a los que responde. Vacío = responde a todos.</summary>
     public HashSet<byte> UnitIds { get; } = new();
 
+    /// <summary>Varios esclavos en el mismo puerto (uno por Unit ID). Si se define, reemplaza a UnitIds/Processor.</summary>
+    public SlaveRouter? Router { get; set; }
+
+    private SlaveProcessor? Resolve(byte unitId) =>
+        Router != null ? Router.Resolve(unitId) : (UnitIds.Count == 0 || UnitIds.Contains(unitId) ? Processor : null);
+
     public bool IsRunning => _listener != null;
     public IReadOnlyCollection<string> Clients => _clients.Values.ToArray();
     public event Action? ClientsChanged;
@@ -109,7 +115,8 @@ public sealed class TcpSlaveServer : IAsyncDisposable
                 var req = new ModbusPdu(body);
                 _monitor?.Rx(channel, frame, $"TID {h.TransactionId} UID {h.UnitId} {FunctionCodeInfo.Describe(req.FunctionCode)}");
 
-                if (UnitIds.Count > 0 && !UnitIds.Contains(h.UnitId))
+                var processor = Resolve(h.UnitId);
+                if (processor == null)
                 {
                     _monitor?.Warning(channel, $"Unit ID {h.UnitId} no configurado en este esclavo: petición ignorada (el maestro verá timeout).");
                     Statistics.RecordTimeout();
@@ -117,8 +124,8 @@ public sealed class TcpSlaveServer : IAsyncDisposable
                 }
 
                 var started = DateTime.Now;
-                if (Processor.ResponseDelayMs > 0) await Task.Delay(Processor.ResponseDelayMs, ct);
-                var resp = Processor.Process(req);
+                if (processor.ResponseDelayMs > 0) await Task.Delay(processor.ResponseDelayMs, ct);
+                var resp = processor.Process(req);
                 if (resp == null)
                 {
                     _monitor?.Warning(channel, "Dirección inválida: sin respuesta (modo 'no responder' activo).");

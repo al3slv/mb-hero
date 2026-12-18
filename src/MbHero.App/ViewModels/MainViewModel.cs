@@ -47,6 +47,10 @@ public sealed partial class MainViewModel : ObservableObject
         {
             try { _ = Master.ApplyProfileAsync(last); Master.SetStatus(Loc.T("Sesión anterior restaurada.")); } catch { /* sesión inválida */ }
         }
+        if (_settings.LastSimulation is { Slaves.Count: > 0 } sim)
+        {
+            try { Slave.LoadFile(sim); } catch { /* simulación inválida */ }
+        }
         RefreshMenus();
     }
 
@@ -90,6 +94,7 @@ public sealed partial class MainViewModel : ObservableObject
     {
         _settings.LastSession = Master.ToProfile(ProfileName.Length > 0 ? ProfileName : "Sesión");
         _settings.LogFolder = Logger.Folder;
+        try { _settings.LastSimulation = Slave.ToFile(); } catch { /* sin simulación */ }
         _settings.Save();
     }
 
@@ -267,17 +272,33 @@ public sealed partial class MainViewModel : ObservableObject
     [RelayCommand]
     private void SetTheme(string theme)
     {
+        if (_settings.Theme == theme) return;
         _settings.Theme = theme;
         _settings.Save();
-        MessageBox.Show(Loc.T("El tema se aplica al reiniciar MB-Hero."), "MB-Hero", MessageBoxButton.OK, MessageBoxImage.Information);
+        OnPropertyChanged(nameof(CurrentTheme));
+        AskRestart(Loc.T("El tema se aplica al reiniciar MB-Hero."));
     }
 
     [RelayCommand]
     private void SetLanguage(string lang)
     {
+        if (_settings.Language == lang) return;
         _settings.Language = lang;
         _settings.Save();
-        MessageBox.Show(lang == "en" ? "Language will change when MB-Hero restarts." : "El idioma cambia al reiniciar MB-Hero.", "MB-Hero");
+        OnPropertyChanged(nameof(CurrentLanguage));
+        AskRestart(lang == "en" ? "Language will change when MB-Hero restarts." : "El idioma cambia al reiniciar MB-Hero.");
+    }
+
+    /// <summary>Ofrece reiniciar ahora: guarda la sesión, cierra y vuelve a abrir el .exe.</summary>
+    private static void AskRestart(string message)
+    {
+        if (MessageBox.Show(message + "\n\n" + Loc.T("¿Reiniciar ahora? Las conexiones abiertas se cierran."), "MB-Hero",
+                MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        var exe = Environment.ProcessPath;
+        if (exe == null) return;
+        Application.Current.MainWindow?.Close();
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = true });
+        Application.Current.Shutdown();
     }
 
     [RelayCommand] private void FontLarger() => FontSize = Math.Min(22, FontSize + 1);
@@ -287,15 +308,40 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void ShowShortcuts() => MessageBox.Show(Loc.Language == "en"
-        ? "F9  Connect / disconnect\nF5  Read current\nShift+F5  Read all\nF6  Poll current\nCtrl+N  New read\nCtrl+W  Close read\nCtrl+D  Add read to favorites\nCtrl+O  Open profile\nCtrl+S  Save profile\nCtrl+I  Import map\nCtrl+L  Clear traffic monitor\nCtrl+1..9  Go to tab\nCtrl + / Ctrl -  Font size"
-        : "F9  Conectar / desconectar\nF5  Leer lectura actual\nShift+F5  Leer todas\nF6  Sondeo de la lectura actual\nCtrl+N  Nueva lectura\nCtrl+W  Cerrar lectura\nCtrl+D  Lectura actual a favoritos\nCtrl+O  Abrir perfil\nCtrl+S  Guardar perfil\nCtrl+I  Importar mapa\nCtrl+L  Limpiar monitor de tráfico\nCtrl+1..9  Ir a pestaña\nCtrl + / Ctrl -  Tamaño de letra",
+        ? "F9  Connect / disconnect\nF5  Read current\nShift+F5  Read all\nF6  Poll current\nCtrl+N  New read\nCtrl+W  Close read\nCtrl+D  Add read to favorites\nCtrl+O  Open profile\nCtrl+S  Save profile\nCtrl+I  Import map\nCtrl+L  Clear traffic monitor\nCtrl+1..9  Go to tab\nCtrl + / Ctrl -  Font size\nCtrl+0  Reset font size\nEnter  Apply the value of a text box\nSlave: Ctrl+Enter or F2  Edit value"
+        : "F9  Conectar / desconectar\nF5  Leer lectura actual\nShift+F5  Leer todas\nF6  Sondeo de la lectura actual\nCtrl+N  Nueva lectura\nCtrl+W  Cerrar lectura\nCtrl+D  Lectura actual a favoritos\nCtrl+O  Abrir perfil\nCtrl+S  Guardar perfil\nCtrl+I  Importar mapa\nCtrl+L  Limpiar monitor de tráfico\nCtrl+1..9  Ir a pestaña\nCtrl + / Ctrl -  Tamaño de letra\nCtrl+0  Restablecer tamaño de letra\nEnter  Aplicar el valor de un cuadro de texto\nEsclavo: Ctrl+Enter o F2  Editar valor",
         "MB-Hero");
 
     [RelayCommand]
-    private void ShowAbout() => MessageBox.Show(
-        $"MB-Hero {typeof(MainViewModel).Assembly.GetName().Version?.ToString(3)}\n" +
-        (Loc.Language == "en" ? "Modbus TCP / RTU diagnostic tool for automation technicians.\n\nSettings: " : "Herramienta de diagnóstico Modbus TCP / RTU para técnicos de automatización.\n\nAjustes: ") +
-        AppSettings.FilePath, "MB-Hero", MessageBoxButton.OK, MessageBoxImage.Information);
+    private void ShowAbout()
+    {
+        var version = typeof(MainViewModel).Assembly.GetName().Version?.ToString(3);
+        var text = Loc.Language == "en"
+            ? $"MB-Hero v{version}\n\n" +
+              "Modbus TCP / RTU diagnostic tool made with Claude.\nIt may contain errors. Share and use with discretion.\n\n" +
+              "Requirements:\n" +
+              "• Windows 10 or 11, 64-bit. Nothing else to install (.NET is included in the .exe).\n" +
+              "• Modbus RTU: the driver of your USB/RS-485 converter (FTDI, CH340, CP210x, Prolific...).\n" +
+              "• Slave over TCP: allow the port in Windows Firewall if the master is on another PC.\n\n" +
+              $"Settings file (theme, language, recent files, last session):\n{AppSettings.FilePath}\n" +
+              "It sits next to the .exe when that folder is writable; otherwise in %LOCALAPPDATA%\\MB-Hero."
+            : $"MB-Hero v{version}\n\n" +
+              "Herramienta de diagnóstico Modbus TCP / RTU hecha con Claude.\nPuede contener errores. Compartir y usar con discreción.\n\n" +
+              "Requisitos:\n" +
+              "• Windows 10 u 11 de 64 bits. No hace falta instalar nada más (.NET va incluido en el .exe).\n" +
+              "• Modbus RTU: el driver del conversor USB/RS-485 (FTDI, CH340, CP210x, Prolific...).\n" +
+              "• Esclavo por TCP: permitir el puerto en el Firewall de Windows si el maestro está en otra PC.\n\n" +
+              $"Archivo de ajustes (tema, idioma, recientes, última sesión):\n{AppSettings.FilePath}\n" +
+              "Se guarda junto al .exe si esa carpeta permite escribir; si no, en %LOCALAPPDATA%\\MB-Hero.";
+        MessageBox.Show(text, Loc.T("Acerca de MB-Hero"), MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    [RelayCommand]
+    private void OpenSettingsFolder()
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"\"{AppSettings.BaseFolder}\"") { UseShellExecute = true }); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "MB-Hero"); }
+    }
 
     [RelayCommand] private void Exit() => Application.Current.MainWindow?.Close();
 }

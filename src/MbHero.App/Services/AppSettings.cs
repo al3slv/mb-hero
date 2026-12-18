@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using MbHero.Core.Profiles;
+using MbHero.Core.Slave;
 
 namespace MbHero.App.Services;
 
@@ -15,12 +16,14 @@ public sealed class AppSettings
     public List<BlockProfile> Favorites { get; set; } = new();
     /// <summary>Última sesión (conexión y lecturas) para restaurar al abrir.</summary>
     public DeviceProfile? LastSession { get; set; }
+    public SimulationFile? LastSimulation { get; set; }
     public string? LogFolder { get; set; }
 
     public static string BaseFolder { get; } = ResolveBaseFolder();
     public static string FilePath => Path.Combine(BaseFolder, "MB-Hero.settings.json");
     public static string ProfilesFolder => Path.Combine(BaseFolder, "Perfiles");
     public static string TemplatesFolder => Path.Combine(BaseFolder, "Plantillas");
+    public static string SimulationsFolder => Path.Combine(BaseFolder, "Simulaciones");
 
     /// <summary>Carpeta del .exe si es escribible; si no (ej. Archivos de programa), %LOCALAPPDATA%\MB-Hero.</summary>
     private static string ResolveBaseFolder()

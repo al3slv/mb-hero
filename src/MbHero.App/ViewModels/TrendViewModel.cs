@@ -13,9 +13,16 @@ namespace MbHero.App.ViewModels;
 
 public readonly record struct TrendPoint(DateTime T, double V);
 
-public sealed class TrendSeries
+public sealed class TrendSeries : ObservableObject
 {
-    public TrendSeries(RegisterRow row, string block, Brush color) { Row = row; Block = block; Color = color; }
+    public TrendSeries(RegisterRow row, string block, Brush color)
+    {
+        Row = row; Block = block; Color = color;
+        row.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(RegisterRow.Label) or nameof(RegisterRow.Unit) or nameof(RegisterRow.Title)) OnPropertyChanged(nameof(Name));
+        };
+    }
     public RegisterRow Row { get; }
     public string Block { get; }
     public Brush Color { get; }
@@ -48,6 +55,15 @@ public partial class TrendViewModel : ObservableObject
     };
 
     [ObservableProperty] private bool _paused;
+    /// <summary>Solo se registran puntos mientras la tendencia está iniciada (no consume recursos detenida).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(RecordText)), NotifyPropertyChangedFor(nameof(Hint))] private bool _recording;
+    public string RecordText => Recording ? Loc.T("■ Detener") : Loc.T("▶ Iniciar");
+    public string Hint => Recording
+        ? Loc.T("Registrando. Rueda: zoom · Arrastrar: desplazar · Doble clic: tiempo real")
+        : Loc.T("Detenida. Marque registros con \"Tendencia\" en el Maestro, inicie un sondeo y presione Iniciar.");
+
+    [RelayCommand]
+    private void ToggleRecording() { Recording = !Recording; if (Recording) Paused = false; Version++; }
     [ObservableProperty] private Option<double> _window;
     [ObservableProperty] private bool _autoScaleY = true;
     [ObservableProperty] private double _yMin;
@@ -63,6 +79,7 @@ public partial class TrendViewModel : ObservableObject
 
     private void OnRefreshed(ReadBlockViewModel block)
     {
+        if (!Recording) return;
         var now = DateTime.Now;
         foreach (var s in Series.Where(s => !s.Row.InTrend).ToList()) Series.Remove(s);
         foreach (var row in block.Rows)

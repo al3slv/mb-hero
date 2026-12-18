@@ -33,6 +33,18 @@ public sealed class AddressMap
         }
     }
 
+    /// <summary>Define exactamente los rangos válidos de un área (lista vacía = ninguna dirección válida).</summary>
+    public void SetRanges(DataArea area, IEnumerable<(int Start, int End)> ranges)
+    {
+        lock (_lock)
+        {
+            var bits = new BitArray(DataStore.Size);
+            foreach (var (a, b) in ranges)
+                for (int i = Math.Max(0, a); i <= Math.Min(DataStore.Size - 1, b); i++) bits[i] = true;
+            _valid[area] = bits;
+        }
+    }
+
     public void Clear() { lock (_lock) _valid.Clear(); }
 
     public static IEnumerable<(int Start, int End)> ParseRanges(string spec)

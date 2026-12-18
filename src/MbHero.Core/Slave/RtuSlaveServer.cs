@@ -22,6 +22,8 @@ public sealed class RtuSlaveServer : IAsyncDisposable
     public SlaveProcessor Processor { get; }
     public CommStatistics Statistics { get; } = new();
     public HashSet<byte> UnitIds { get; } = new();
+    /// <summary>Varios esclavos en el mismo bus (uno por dirección). Si se define, reemplaza a UnitIds/Processor.</summary>
+    public SlaveRouter? Router { get; set; }
     /// <summary>Descartar el eco de nuestras propias respuestas (conversores half-duplex).</summary>
     public bool DiscardEcho { get; set; }
     public int EndOfFrameSilenceMs { get; set; }
@@ -35,7 +37,7 @@ public sealed class RtuSlaveServer : IAsyncDisposable
         await _channel.OpenAsync();
         _cts = new CancellationTokenSource();
         _loop = Task.Run(() => LoopAsync(_cts.Token));
-        var ids = UnitIds.Count == 0 ? "todas" : string.Join(",", UnitIds.OrderBy(x => x));
+        var ids = Router != null ? Router.Describe() : UnitIds.Count == 0 ? "todas" : string.Join(",", UnitIds.OrderBy(x => x));
         _monitor?.Info(Name, $"Escuchando. Direcciones: {ids}.");
     }
 
@@ -103,8 +105,10 @@ public sealed class RtuSlaveServer : IAsyncDisposable
     {
         byte addr = frame[0];
         var req = new ModbusPdu(frame[1..^2]);
-        bool forUs = addr == 0 || UnitIds.Count == 0 || UnitIds.Contains(addr);
-        if (!forUs)
+        var processor = addr == 0 ? null
+            : Router != null ? Router.Resolve(addr)
+            : UnitIds.Count == 0 || UnitIds.Contains(addr) ? Processor : null;
+        if (addr != 0 && processor == null)
         {
             _monitor?.Info(Name, $"Trama para la dirección {addr} (no es este esclavo): {Hex.ToHex(frame)}");
             return;
@@ -112,9 +116,15 @@ public sealed class RtuSlaveServer : IAsyncDisposable
         _monitor?.Rx(Name, frame, $"Dir {addr}{(addr == 0 ? " (broadcast)" : "")} {FunctionCodeInfo.Describe(req.FunctionCode)}");
 
         var sw = Stopwatch.StartNew();
-        if (Processor.ResponseDelayMs > 0) await Task.Delay(Processor.ResponseDelayMs, ct);
-        var resp = Processor.Process(req);
-        if (addr == 0) { Statistics.RecordSuccess(sw.Elapsed.TotalMilliseconds); return; }
+        if (addr == 0)
+        {
+            // Broadcast: lo aplican todos los esclavos simulados y nadie responde.
+            foreach (var p in Router?.All ?? new[] { Processor }) p.Process(req);
+            Statistics.RecordSuccess(sw.Elapsed.TotalMilliseconds);
+            return;
+        }
+        if (processor!.ResponseDelayMs > 0) await Task.Delay(processor.ResponseDelayMs, ct);
+        var resp = processor.Process(req);
         if (resp == null)
         {
             _monitor?.Warning(Name, "Dirección inválida: sin respuesta (modo 'no responder' activo).");

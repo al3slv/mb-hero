@@ -9,6 +9,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        if (TryFindResource("WindowBg") is System.Windows.Media.Brush bg) Background = bg;
         DataContext = new MainViewModel();
     }
 
